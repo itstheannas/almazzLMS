@@ -1,5 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { isHttpUrl } from "@/lib/embeds";
+import { getI18n } from "@/lib/i18n/server";
+import { fill } from "@/lib/i18n/config";
 import type { Question, QuestionAnswer, QuestionSet } from "@/types/database";
 
 function keyLabel(key: QuestionAnswer["correct_answer"]): string {
@@ -8,7 +10,7 @@ function keyLabel(key: QuestionAnswer["correct_answer"]): string {
   return "—";
 }
 
-export function AnswerReview({
+export async function AnswerReview({
   mode,
   sets,
   questionsBySet,
@@ -21,6 +23,7 @@ export function AnswerReview({
   answers: Record<string, string>;
   keys?: Map<string, QuestionAnswer["correct_answer"]>;
 }) {
+  const { t } = await getI18n();
   if (mode === "general") {
     return (
       <div className="space-y-3">
@@ -29,7 +32,7 @@ export function AnswerReview({
             {answers.text}
           </p>
         ) : (
-          <p className="text-sm text-ink-faint">No written answer.</p>
+          <p className="text-sm text-ink-faint">{t.homework.review.noWritten}</p>
         )}
         {isHttpUrl(answers.link) ? (
           <a
@@ -39,7 +42,7 @@ export function AnswerReview({
             className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 underline decoration-brand-300 underline-offset-4 hover:text-brand-800"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            Attached link
+            {t.homework.review.attachedLink}
           </a>
         ) : null}
       </div>
@@ -59,7 +62,7 @@ export function AnswerReview({
         return (
           <div key={set.id}>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-faint">
-              {set.title || `Section ${setIndex + 1}`}
+              {set.title || fill(t.homework.workspace.sectionN, { n: setIndex + 1 })}
             </p>
             <ul className="divide-y divide-line rounded-field border border-line">
               {questions.map((q, qIndex) => {
@@ -82,11 +85,11 @@ export function AnswerReview({
                             : "italic text-ink-faint"
                         }
                       >
-                        {given ?? "no answer"}
+                        {given ?? t.homework.review.noAnswer}
                       </span>
                       {key ? (
                         <span className="ml-2 text-xs text-emerald-700">
-                          key: {keyLabel(key)}
+                          {t.homework.review.key}: {keyLabel(key)}
                         </span>
                       ) : null}
                     </p>

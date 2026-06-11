@@ -2,8 +2,12 @@ import { RotateCcw } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { reopenSubmissionAction } from "@/features/homework/actions";
 import { AnswerReview } from "@/features/homework/components/answer-review";
+import { TestResult } from "@/features/homework/components/test-result";
 import { GradeForm } from "@/features/homework/components/grade-form";
 import { formatDayTime } from "@/lib/datetime";
+import { getI18n } from "@/lib/i18n/server";
+import { fill } from "@/lib/i18n/config";
+import type { Dict } from "@/lib/i18n/dictionaries/en";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -16,15 +20,18 @@ import type {
   QuestionSet,
 } from "@/types/database";
 
-const STATUS_BADGES: Record<
-  HomeworkSubmission["status"],
-  { label: string; variant: "warning" | "brand" | "success" | "neutral" }
-> = {
-  in_progress: { label: "In progress", variant: "warning" },
-  submitted: { label: "Submitted", variant: "brand" },
-  marked: { label: "Marked", variant: "success" },
-  returned: { label: "Returned", variant: "success" },
-};
+function statusBadgeOf(
+  status: HomeworkSubmission["status"],
+  t: Dict,
+): { label: string; variant: "warning" | "brand" | "success" | "neutral" } {
+  if (status === "in_progress")
+    return { label: t.homework.panel.inProgress, variant: "warning" };
+  if (status === "submitted")
+    return { label: t.homework.panel.submittedStatus, variant: "brand" };
+  if (status === "marked")
+    return { label: t.homework.panel.markedStatus, variant: "success" };
+  return { label: t.homework.panel.returned, variant: "success" };
+}
 
 export async function SubmissionsPanel({
   supabase,
@@ -53,6 +60,7 @@ export async function SubmissionsPanel({
         .select("*")
         .eq("homework_id", homework.id),
     ]);
+  const { locale, t } = await getI18n();
   const studentIds = (
     (enrollmentData ?? []) as { student_id: string }[]
   ).map((e) => e.student_id);
@@ -72,8 +80,8 @@ export async function SubmissionsPanel({
   if (students.length === 0) {
     return (
       <EmptyState
-        title="No students enrolled yet"
-        description="Enroll students from the course's Students tab and their submissions will collect here."
+        title={t.homework.panel.noStudentsTitle}
+        description={t.homework.panel.noStudentsBody}
       />
     );
   }
@@ -83,17 +91,20 @@ export async function SubmissionsPanel({
   return (
     <div className="overflow-hidden rounded-card border border-line bg-white shadow-card">
       <header className="flex items-center justify-between border-b border-line bg-surface/60 px-4 py-3">
-        <h3 className="text-sm font-semibold text-ink">Submissions</h3>
+        <h3 className="text-sm font-semibold text-ink">{t.homework.panel.title}</h3>
         <span className="text-xs tabular-nums text-ink-faint">
-          {handedIn}/{students.length} handed in
+          {fill(t.homework.panel.handedIn, {
+            n: handedIn,
+            total: students.length,
+          })}
         </span>
       </header>
       <ul className="divide-y divide-line">
         {students.map((student) => {
           const submission = byStudent.get(student.id);
           const status = submission
-            ? STATUS_BADGES[submission.status]
-            : { label: "Not started", variant: "neutral" as const };
+            ? statusBadgeOf(submission.status, t)
+            : { label: t.homework.panel.notStarted, variant: "neutral" as const };
           return (
             <li key={student.id}>
               <details className="group">
@@ -107,9 +118,11 @@ export async function SubmissionsPanel({
                     </span>
                     <span className="block text-xs text-ink-faint">
                       {submission?.submitted_at
-                        ? `submitted ${formatDayTime(submission.submitted_at)}`
+                        ? fill(t.homework.panel.submittedAt, {
+                            when: formatDayTime(submission.submitted_at, locale),
+                          })
                         : submission
-                          ? "draft in progress"
+                          ? t.homework.panel.draftInProgress
                           : "—"}
                     </span>
                   </span>
@@ -121,17 +134,29 @@ export async function SubmissionsPanel({
                       ) : null}
                     </span>
                   ) : null}
+                  {submission?.auto_marked ? (
+                    <Badge variant="accent">{t.player.autoMarkedBadge}</Badge>
+                  ) : null}
                   <Badge variant={status.variant}>{status.label}</Badge>
                 </summary>
                 {submission ? (
                   <div className="space-y-5 border-t border-line bg-surface/30 px-4 py-4">
-                    <AnswerReview
-                      mode={mode}
-                      sets={sets}
-                      questionsBySet={questionsBySet}
-                      answers={submission.answers}
-                      keys={keys}
-                    />
+                    {submission.auto_marked && submission.breakdown ? (
+                      <TestResult
+                        sets={sets}
+                        questionsBySet={questionsBySet}
+                        breakdown={submission.breakdown}
+                        keys={keys}
+                      />
+                    ) : (
+                      <AnswerReview
+                        mode={mode}
+                        sets={sets}
+                        questionsBySet={questionsBySet}
+                        answers={submission.answers}
+                        keys={keys}
+                      />
+                    )}
                     <div className="grid gap-5 lg:grid-cols-[1fr_auto]">
                       <GradeForm
                         submissionId={submission.id}
@@ -156,11 +181,13 @@ export async function SubmissionsPanel({
                             variant="ghost"
                             size="sm"
                             type="submit"
-                            message={`Reopen for ${student.full_name}? They'll be able to edit and resubmit.`}
+                            message={fill(t.homework.panel.reopenConfirm, {
+                              name: student.full_name,
+                            })}
                             className="text-ink-faint hover:text-brand-700"
                           >
                             <RotateCcw className="h-4 w-4" />
-                            Reopen
+                            {t.homework.panel.reopen}
                           </ConfirmButton>
                         </form>
                       ) : null}
@@ -168,7 +195,7 @@ export async function SubmissionsPanel({
                   </div>
                 ) : (
                   <p className="border-t border-line bg-surface/30 px-4 py-4 text-sm text-ink-faint">
-                    Nothing handed in from {student.full_name} yet.
+                    {fill(t.homework.panel.nothingFrom, { name: student.full_name })}
                   </p>
                 )}
               </details>

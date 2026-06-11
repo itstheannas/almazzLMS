@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
+import { useT } from "@/lib/i18n/client";
 import Link from "next/link";
 
 export function SignInForm({ next }: { next?: string }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
     signInAction,
     null,
@@ -20,25 +22,25 @@ export function SignInForm({ next }: { next?: string }) {
       {state?.error ? <Alert tone="error">{state.error}</Alert> : null}
 
       <div>
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">{t.auth.email}</Label>
         <Input
           id="email"
           name="email"
           type="email"
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder={t.auth.emailPlaceholder}
           required
         />
       </div>
 
       <div>
         <div className="flex items-baseline justify-between">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t.auth.password}</Label>
           <Link
             href="/forgot-password"
             className="text-xs font-medium text-brand-600 hover:text-brand-700"
           >
-            Forgot password?
+            {t.auth.forgotPassword}
           </Link>
         </div>
         <Input
@@ -46,17 +48,17 @@ export function SignInForm({ next }: { next?: string }) {
           name="password"
           type="password"
           autoComplete="current-password"
-          placeholder="••••••••"
+          placeholder={t.auth.passwordPlaceholder}
           required
         />
       </div>
 
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? t.auth.signingIn : t.common.signIn}
       </Button>
 
       <p className="text-center text-xs text-ink-faint">
-        Accounts are created by your teacher. No account yet? Contact Almazz.
+        {t.auth.noAccountNote}
       </p>
     </form>
   );

@@ -1,37 +1,41 @@
 import Link from "next/link";
-import { CheckCircle2, ClipboardList, FilePen, Plus } from "lucide-react";
+import { CheckCircle2, ClipboardList, FilePen, Plus, ScanText } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { HomeworkCreateForm } from "@/features/homework/components/homework-forms";
 import { DueChip } from "@/features/homework/components/due-chip";
 import { SkillChip } from "@/features/lessons/components/skill-chip";
-import { HOMEWORK_TYPE_LABELS } from "@/lib/validation/homework";
 import { formatDate, tashkentToday } from "@/lib/datetime";
+import { getI18n } from "@/lib/i18n/server";
+import { fill } from "@/lib/i18n/config";
+import type { Dict } from "@/lib/i18n/dictionaries/en";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { Homework, HomeworkSubmission, Lesson } from "@/types/database";
 
-function statusBadge(submission: HomeworkSubmission | undefined) {
-  if (!submission) return <Badge variant="outline">Not started</Badge>;
+function statusBadge(submission: HomeworkSubmission | undefined, t: Dict) {
+  if (!submission) return <Badge variant="outline">{t.homework.notStarted}</Badge>;
   if (submission.status === "in_progress")
     return (
       <Badge variant="warning" className="gap-1">
         <FilePen className="h-3 w-3" />
-        Draft saved
+        {t.homework.draftSaved}
       </Badge>
     );
   if (submission.status === "submitted")
     return (
       <Badge variant="brand" className="gap-1">
         <CheckCircle2 className="h-3 w-3" />
-        Submitted
+        {t.homework.submitted}
       </Badge>
     );
   return (
     <Badge variant="success" className="gap-1">
       <CheckCircle2 className="h-3 w-3" />
       {submission.score != null
-        ? `Marked · ${submission.score}${submission.max_score != null ? `/${submission.max_score}` : ""}`
-        : "Marked"}
+        ? fill(t.homework.markedScore, {
+            score: `${submission.score}${submission.max_score != null ? `/${submission.max_score}` : ""}`,
+          })
+        : t.homework.marked}
     </Badge>
   );
 }
@@ -47,6 +51,7 @@ export async function HomeworkTab({
   isStaff: boolean;
   studentId: string | null;
 }) {
+  const { locale, t } = await getI18n();
   const { data: homeworkData } = await supabase
     .from("homework")
     .select("*")
@@ -96,10 +101,21 @@ export async function HomeworkTab({
   return (
     <div className="space-y-6">
       {isStaff ? (
+        <div className="flex flex-col gap-3">
+        <Link
+          href={`/courses/${courseId}/homework/import`}
+          className="group flex items-center gap-3 rounded-card border border-dashed border-accent-300 bg-accent-50/50 px-4 py-3 text-sm font-medium text-accent-700 transition-colors hover:border-solid hover:bg-accent-50"
+        >
+          <ScanText className="h-4 w-4" />
+          {t.homework.importEntry}
+          <span className="ml-auto text-xs font-normal text-ink-faint group-hover:text-accent-700">
+            {t.homework.importEntryHint}
+          </span>
+        </Link>
         <details className="rounded-card border border-dashed border-brand-200 bg-brand-50/40 open:border-solid open:bg-white">
           <summary className="flex cursor-pointer select-none items-center gap-2 px-4 py-3 text-sm font-medium text-brand-700 [&::-webkit-details-marker]:hidden">
             <Plus className="h-4 w-4" />
-            Create homework
+            {t.homework.create}
           </summary>
           <div className="border-t border-line p-4">
             <HomeworkCreateForm
@@ -109,16 +125,13 @@ export async function HomeworkTab({
             />
           </div>
         </details>
+        </div>
       ) : null}
 
       {homework.length === 0 ? (
         <EmptyState
-          title="No homework yet"
-          description={
-            isStaff
-              ? "Create the first task above — drafts stay invisible to students until you publish."
-              : "When your teacher assigns work, it shows up here with its deadline."
-          }
+          title={t.homework.emptyTitle}
+          description={isStaff ? t.homework.emptyStaff : t.homework.emptyStudent}
         />
       ) : (
         <ul className="space-y-3">
@@ -138,10 +151,16 @@ export async function HomeworkTab({
                     {hw.title}
                   </p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-faint">
-                    <span>{HOMEWORK_TYPE_LABELS[hw.homework_type] ?? hw.homework_type}</span>
-                    <span>· assigned {formatDate(hw.assigned_date)}</span>
+                    <span>
+                      {t.labels.homeworkTypes[
+                        hw.homework_type as keyof typeof t.labels.homeworkTypes
+                      ] ?? hw.homework_type}
+                    </span>
+                    <span>
+                      · {fill(t.homework.assigned, { date: formatDate(hw.assigned_date, locale) })}
+                    </span>
                     {hw.time_limit_minutes ? (
-                      <span>· {hw.time_limit_minutes} min limit</span>
+                      <span>· {fill(t.homework.minLimit, { n: hw.time_limit_minutes })}</span>
                     ) : null}
                   </p>
                 </div>
@@ -150,15 +169,17 @@ export async function HomeworkTab({
                   {isStaff ? (
                     <>
                       <Badge variant={hw.is_published ? "success" : "warning"}>
-                        {hw.is_published ? "Published" : "Draft"}
+                        {hw.is_published ? t.lessons.published : t.lessons.draft}
                       </Badge>
                       <Badge variant="outline" className="gap-1">
                         <ClipboardList className="h-3 w-3" />
-                        {submittedCounts.get(hw.id) ?? 0} submitted
+                        {fill(t.homework.submittedCount, {
+                          n: submittedCounts.get(hw.id) ?? 0,
+                        })}
                       </Badge>
                     </>
                   ) : (
-                    statusBadge(mySubmissions.get(hw.id))
+                    statusBadge(mySubmissions.get(hw.id), t)
                   )}
                 </div>
               </Link>

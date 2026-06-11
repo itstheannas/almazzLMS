@@ -7,11 +7,8 @@ import {
   createQuestionSetAction,
   type HomeworkFormState,
 } from "@/features/homework/actions";
-import {
-  QUESTION_TYPES,
-  TFNG_VALUES,
-  YNNG_VALUES,
-} from "@/lib/validation/homework";
+import { TFNG_VALUES, YNNG_VALUES } from "@/lib/validation/homework";
+import { useT } from "@/lib/i18n/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 
 export function QuestionSetForm({ homeworkId }: { homeworkId: string }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<HomeworkFormState, FormData>(
     createQuestionSetAction,
     null,
@@ -40,11 +38,11 @@ export function QuestionSetForm({ homeworkId }: { homeworkId: string }) {
       <input type="hidden" name="homework_id" value={homeworkId} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label>Section title (optional)</Label>
-          <Input name="title" placeholder="Part 1 · Questions 1–4" />
+          <Label>{t.homework.sections.sectionTitle}</Label>
+          <Input name="title" placeholder={t.homework.sections.sectionTitlePlaceholder} />
         </div>
         <div className="space-y-1.5">
-          <Label>Audio link (optional, for Listening)</Label>
+          <Label>{t.homework.sections.audioField}</Label>
           <Input
             name="audio_url"
             type="url"
@@ -54,21 +52,22 @@ export function QuestionSetForm({ homeworkId }: { homeworkId: string }) {
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label>Reading passage (optional)</Label>
+        <Label>{t.homework.sections.passageField}</Label>
         <Textarea
           name="passage_text"
           rows={5}
-          placeholder="Paste the passage students will read for this section."
+          placeholder={t.homework.sections.passagePlaceholder}
         />
       </div>
       <Button type="submit" disabled={pending}>
-        {pending ? "Adding…" : "Add section"}
+        {pending ? t.common.adding : t.homework.sections.addSectionCta}
       </Button>
     </form>
   );
 }
 
 export function QuestionForm({ questionSetId }: { questionSetId: string }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<HomeworkFormState, FormData>(
     createQuestionAction,
     null,
@@ -93,21 +92,25 @@ export function QuestionForm({ questionSetId }: { questionSetId: string }) {
       <input type="hidden" name="question_set_id" value={questionSetId} />
       <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
         <div className="space-y-1.5">
-          <Label>Question type</Label>
+          <Label>{t.homework.sections.questionType}</Label>
           <Select
             name="question_type"
             value={type}
             onChange={(e) => setType(e.target.value)}
           >
-            {QUESTION_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
+            {(
+              Object.keys(t.labels.questionTypes) as Array<
+                keyof typeof t.labels.questionTypes
+              >
+            ).map((value) => (
+              <option key={value} value={value}>
+                {t.labels.questionTypes[value]}
               </option>
             ))}
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label>Marks</Label>
+          <Label>{t.homework.sections.marks}</Label>
           <Input
             name="marks"
             type="number"
@@ -120,14 +123,14 @@ export function QuestionForm({ questionSetId }: { questionSetId: string }) {
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label>Question</Label>
+        <Label>{t.homework.sections.question}</Label>
         <Textarea
           name="prompt"
           rows={2}
           placeholder={
             type === "fill_blank"
-              ? "The weekly rent is £______."
-              : "What type of room does the student want?"
+              ? t.homework.sections.promptPlaceholderBlank
+              : t.homework.sections.promptPlaceholderDefault
           }
           required
         />
@@ -135,7 +138,7 @@ export function QuestionForm({ questionSetId }: { questionSetId: string }) {
       {isMcq ? (
         <>
           <div className="space-y-1.5">
-            <Label>Options — one per line (letters added automatically)</Label>
+            <Label>{t.homework.sections.mcqOptions}</Label>
             <Textarea
               name="options_text"
               rows={3}
@@ -143,7 +146,7 @@ export function QuestionForm({ questionSetId }: { questionSetId: string }) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Correct option letter</Label>
+            <Label>{t.homework.sections.correctLetter}</Label>
             <Input
               name="correct_value"
               maxLength={1}
@@ -154,7 +157,7 @@ export function QuestionForm({ questionSetId }: { questionSetId: string }) {
         </>
       ) : isTfng ? (
         <div className="space-y-1.5">
-          <Label>Correct answer</Label>
+          <Label>{t.homework.sections.correctAnswer}</Label>
           <Select name="correct_value" defaultValue={choiceValues[0]}>
             {choiceValues.map((v) => (
               <option key={v} value={v}>
@@ -165,26 +168,26 @@ export function QuestionForm({ questionSetId }: { questionSetId: string }) {
         </div>
       ) : (
         <div className="space-y-1.5">
-          <Label>Accepted answers — one per line</Label>
+          <Label>{t.homework.sections.acceptedAnswers}</Label>
           <Textarea
             name="accepted_text"
             rows={3}
             placeholder={"95\n£95"}
           />
           <p className="text-xs text-ink-faint">
-            Marking ignores capitalisation; list every spelling you&rsquo;ll accept.
+            {t.homework.sections.acceptedHint}
           </p>
         </div>
       )}
       <div className="space-y-1.5">
-        <Label>Explanation for students (optional)</Label>
+        <Label>{t.homework.sections.explanation}</Label>
         <Input
           name="explanation"
-          placeholder="Shown after marking: why this is the answer."
+          placeholder={t.homework.sections.explanationPlaceholder}
         />
       </div>
       <Button type="submit" disabled={pending}>
-        {pending ? "Adding…" : "Add question"}
+        {pending ? t.common.adding : t.homework.sections.addQuestionCta}
       </Button>
     </form>
   );

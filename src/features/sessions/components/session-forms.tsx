@@ -7,15 +7,16 @@ import {
   saveRecordingAction,
   type SessionFormState,
 } from "@/features/sessions/actions";
-import { SESSION_PLATFORMS } from "@/lib/validation/session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
+import { useT } from "@/lib/i18n/client";
 
 export function SessionForm({ courseId }: { courseId: string }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<SessionFormState, FormData>(
     createSessionAction,
     null,
@@ -36,33 +37,37 @@ export function SessionForm({ courseId }: { courseId: string }) {
       <input type="hidden" name="course_id" value={courseId} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5 sm:col-span-2">
-          <Label>Class title</Label>
+          <Label>{t.sessions.classTitle}</Label>
           <Input
             name="title"
-            placeholder="Speaking drills: Part 2 cue cards"
+            placeholder={t.sessions.classTitlePlaceholder}
             required
           />
         </div>
         <div className="space-y-1.5">
-          <Label>Starts (Tashkent time)</Label>
+          <Label>{t.sessions.starts}</Label>
           <Input name="scheduled_start" type="datetime-local" required />
         </div>
         <div className="space-y-1.5">
-          <Label>Ends</Label>
+          <Label>{t.sessions.ends}</Label>
           <Input name="scheduled_end" type="datetime-local" required />
         </div>
         <div className="space-y-1.5">
-          <Label>Platform</Label>
+          <Label>{t.sessions.platform}</Label>
           <Select name="platform" defaultValue="google_meet">
-            {SESSION_PLATFORMS.map((p) => (
-              <option key={p.value} value={p.value}>
-                {p.label}
+            {(
+              Object.keys(t.labels.sessionPlatforms) as Array<
+                keyof typeof t.labels.sessionPlatforms
+              >
+            ).map((value) => (
+              <option key={value} value={value}>
+                {t.labels.sessionPlatforms[value]}
               </option>
             ))}
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label>Join link (optional)</Label>
+          <Label>{t.sessions.joinLink}</Label>
           <Input
             name="join_url"
             type="url"
@@ -72,21 +77,22 @@ export function SessionForm({ courseId }: { courseId: string }) {
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label>What to prepare (optional)</Label>
+        <Label>{t.sessions.prepare}</Label>
         <Textarea
           name="description"
           rows={2}
-          placeholder="Review the Part 2 strategy lesson and bring one cue card."
+          placeholder={t.sessions.preparePlaceholder}
         />
       </div>
       <Button type="submit" disabled={pending}>
-        {pending ? "Scheduling…" : "Schedule class"}
+        {pending ? t.common.scheduling : t.sessions.scheduleCta}
       </Button>
     </form>
   );
 }
 
 export function RecordingForm({ sessionId }: { sessionId: string }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<SessionFormState, FormData>(
     saveRecordingAction,
     null,
@@ -109,12 +115,12 @@ export function RecordingForm({ sessionId }: { sessionId: string }) {
           name="recording_url"
           type="url"
           inputMode="url"
-          placeholder="https://youtu.be/… recording link"
+          placeholder={t.sessions.recordingPlaceholder}
           required
           className="flex-1"
         />
         <Button type="submit" variant="secondary" disabled={pending}>
-          {pending ? "Saving…" : "Attach"}
+          {pending ? t.common.saving : t.sessions.attach}
         </Button>
       </div>
     </form>

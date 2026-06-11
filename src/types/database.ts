@@ -122,6 +122,7 @@ export interface Homework {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  grading: "auto" | "teacher" | "hybrid";
 }
 
 export interface Module {
@@ -175,6 +176,135 @@ export interface QuestionAnswer {
   created_at: string;
 }
 
+export interface Resource {
+  id: string;
+  course_id: string | null;
+  title: string;
+  description: string | null;
+  resource_type:
+    | "pdf"
+    | "link"
+    | "vocab"
+    | "model_answer"
+    | "slides"
+    | "audio"
+    | "file"
+    | "other";
+  url: string | null;
+  file_path: string | null;
+  skill: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface AuditLog {
+  id: string;
+  actor_id: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface SpeakingSlot {
+  id: string;
+  course_id: string;
+  teacher_id: string;
+  start_time: string;
+  end_time: string;
+  capacity: number;
+  platform: "google_meet" | "zoom" | "telegram" | "other";
+  join_url: string | null;
+  status: "open" | "full" | "closed" | "completed" | "cancelled";
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SpeakingBooking {
+  id: string;
+  slot_id: string;
+  student_id: string;
+  status: "booked" | "cancelled" | "attended" | "no_show";
+  booked_at: string;
+  cancelled_at: string | null;
+}
+
+export interface SpeakingFeedback {
+  id: string;
+  booking_id: string;
+  teacher_id: string;
+  fluency_score: number | null;
+  lexical_score: number | null;
+  grammar_score: number | null;
+  pronunciation_score: number | null;
+  overall_band: number | null;
+  comments: string | null;
+  action_plan: string | null;
+  recording_url: string | null;
+  status: "draft" | "published";
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WritingTask {
+  id: string;
+  homework_id: string;
+  task_type:
+    | "academic_task1"
+    | "academic_task2"
+    | "general_task1"
+    | "general_task2"
+    | "custom";
+  prompt: string;
+  instructions: string | null;
+  prompt_image_url: string | null;
+  min_words: number;
+  suggested_time_minutes: number | null;
+  created_at: string;
+}
+
+export interface WritingSubmission {
+  id: string;
+  writing_task_id: string;
+  student_id: string;
+  attempt_number: number;
+  text: string;
+  word_count: number;
+  status: "draft" | "submitted" | "marked" | "returned";
+  submitted_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WritingFeedback {
+  id: string;
+  submission_id: string;
+  teacher_id: string;
+  ta_tr_score: number | null;
+  cc_score: number | null;
+  lr_score: number | null;
+  gra_score: number | null;
+  overall_band: number | null;
+  teacher_comments: string | null;
+  strengths: string | null;
+  weaknesses: string | null;
+  action_plan: string | null;
+  inline_comments: unknown[];
+  status: "draft" | "published";
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SubmissionBreakdown {
+  v: number;
+  items: Record<string, { g: string | null; c: 0 | 1 }>;
+  meta: { sec: number; late: boolean; correct: number; total: number };
+}
+
 export interface HomeworkSubmission {
   id: string;
   homework_id: string;
@@ -190,4 +320,6 @@ export interface HomeworkSubmission {
   feedback_summary: string | null;
   created_at: string;
   updated_at: string;
+  breakdown: SubmissionBreakdown | null;
+  auto_marked: boolean;
 }

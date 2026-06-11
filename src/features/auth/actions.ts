@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getI18n } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCanonicalOrigin } from "@/lib/security/origin";
 import { safeInternalPath } from "@/lib/security/redirect";
@@ -21,19 +22,20 @@ export async function signInAction(
   _prev: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  const { t } = await getI18n();
   const parsed = signInSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check your details" };
+    return { error: parsed.error.issues[0]?.message ?? t.auth.checkDetails };
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
 
   if (error || !data.user) {
-    return { error: "Incorrect email or password" };
+    return { error: t.auth.incorrect };
   }
 
   const { data: profile } = await supabase
@@ -46,7 +48,7 @@ export async function signInAction(
     await supabase.auth.signOut();
     return {
       error:
-        "This account is inactive. Please contact Almazz to restore access.",
+        t.auth.inactiveLong,
     };
   }
 
@@ -64,11 +66,12 @@ export async function requestPasswordResetAction(
   _prev: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  const { t } = await getI18n();
   const parsed = resetRequestSchema.safeParse({
     email: formData.get("email"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the email" };
+    return { error: parsed.error.issues[0]?.message ?? t.auth.checkEmail };
   }
 
   const origin = await getCanonicalOrigin();
@@ -79,7 +82,7 @@ export async function requestPasswordResetAction(
 
   return {
     success:
-      "If that email belongs to an Almazz account, a reset link is on its way.",
+      t.auth.resetSentLong,
   };
 }
 
@@ -87,12 +90,13 @@ export async function updatePasswordAction(
   _prev: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  const { t } = await getI18n();
   const parsed = updatePasswordSchema.safeParse({
     password: formData.get("password"),
     confirm: formData.get("confirm"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the password" };
+    return { error: parsed.error.issues[0]?.message ?? t.auth.checkPassword };
   }
 
   const supabase = await createClient();
@@ -101,7 +105,7 @@ export async function updatePasswordAction(
   });
 
   if (error) {
-    return { error: "Could not update the password. Try signing in again." };
+    return { error: t.auth.updateFailed };
   }
-  return { success: "Password updated. You can use it from now on." };
+  return { success: t.auth.passwordUpdated };
 }

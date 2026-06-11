@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { format } from "date-fns";
-import { CalendarDays, Video, UserMinus } from "lucide-react";
+import { getI18n } from "@/lib/i18n/server";
+import { formatDayTime } from "@/lib/datetime";
+import { CalendarDays, Copy, Video, UserMinus } from "lucide-react";
 import { requireUser } from "@/lib/permissions";
 import { PageHeader } from "@/components/app/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,18 +15,20 @@ import {
   EnrollStudentForm,
 } from "@/features/courses/components/membership-forms";
 import {
+  duplicateCourseAction,
   removeTeacherAction,
   setCourseStatusAction,
   setEnrollmentStatusAction,
 } from "@/features/courses/actions";
-import {
-  COURSE_LEVELS,
-  COURSE_LANGUAGES,
-  COURSE_TYPES,
-} from "@/lib/validation/course";
+import { Alert } from "@/components/ui/alert";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import { fill } from "@/lib/i18n/config";
 import { ContentTab } from "@/features/lessons/components/content-tab";
 import { HomeworkTab } from "@/features/homework/components/homework-tab";
 import { SessionsTab } from "@/features/sessions/components/sessions-tab";
+import { SpeakingTab } from "@/features/speaking/components/speaking-tab";
+import { ResourcesTab } from "@/features/resources/components/resources-tab";
+import { ProgressTab } from "@/features/progress/components/progress-tab";
 import { AnnouncementsTab } from "@/features/announcements/components/announcements-tab";
 import { cn } from "@/lib/utils";
 import type {
@@ -38,16 +41,14 @@ import type {
 
 export const metadata: Metadata = { title: "Course" };
 
-const labelOf = (
-  list: readonly { value: string; label: string }[],
-  value: string,
-) => list.find((o) => o.value === value)?.label ?? value;
-
 type Tab =
   | "overview"
   | "lessons"
   | "homework"
   | "sessions"
+  | "speaking"
+  | "resources"
+  | "progress"
   | "announcements"
   | "teachers"
   | "students";
@@ -57,10 +58,11 @@ export default async function CoursePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; duplicated?: string }>;
 }) {
   const { id } = await params;
-  const { tab: rawTab } = await searchParams;
+  const searchParamsResolved = await searchParams;
+  const { tab: rawTab } = searchParamsResolved;
   const { supabase, profile } = await requireUser();
 
   const { data: courseData } = await supabase
@@ -75,8 +77,9 @@ export default async function CoursePage({
   const isAdmin = profile.role === "admin";
 
   const allowedTabs: Tab[] = isStaff
-    ? ["overview", "lessons", "homework", "sessions", "announcements", "teachers", "students"]
-    : ["overview", "lessons", "homework", "sessions", "announcements", "teachers"];
+    ? ["overview", "lessons", "homework", "sessions", "speaking", "resources", "progress", "announcements", "teachers", "students"]
+    : ["overview", "lessons", "homework", "sessions", "speaking", "resources", "progress", "announcements", "teachers"];
+  const { locale, t } = await getI18n();
   const tab: Tab = allowedTabs.includes(rawTab as Tab)
     ? (rawTab as Tab)
     : "overview";
@@ -146,28 +149,59 @@ export default async function CoursePage({
     <>
       <PageHeader
         title={course.title}
-        description={labelOf(COURSE_TYPES, course.course_type)}
+        description={t.courses.types[course.course_type]}
         actions={
           isAdmin ? (
-            <form action={setCourseStatusAction}>
-              <input type="hidden" name="course_id" value={course.id} />
-              <input
-                type="hidden"
-                name="status"
-                value={course.status === "active" ? "archived" : "active"}
-              />
-              <Button
-                variant={course.status === "active" ? "secondary" : "accent"}
-                type="submit"
-              >
-                {course.status === "active"
-                  ? "Archive course"
-                  : "Activate course"}
-              </Button>
-            </form>
+            <div className="flex flex-wrap items-center gap-2">
+              <form action={duplicateCourseAction}>
+                <input type="hidden" name="course_id" value={course.id} />
+                <ConfirmButton
+                  variant="secondary"
+                  type="submit"
+                  message={fill(t.courses.duplicateConfirm, {
+                    title: course.title,
+                  })}
+                >
+                  <Copy className="h-4 w-4" />
+                  {t.courses.duplicate}
+                </ConfirmButton>
+              </form>
+              <form action={setCourseStatusAction}>
+                <input type="hidden" name="course_id" value={course.id} />
+                <input
+                  type="hidden"
+                  name="status"
+                  value={course.status === "active" ? "archived" : "active"}
+                />
+                <Button
+                  variant={course.status === "active" ? "secondary" : "accent"}
+                  type="submit"
+                >
+                  {course.status === "active"
+                    ? t.courses.archive
+                    : t.courses.activate}
+                </Button>
+              </form>
+            </div>
           ) : undefined
         }
       />
+
+      {searchParamsResolved.duplicated === "1" ? (
+        <Alert tone="success" className="mb-5">
+          {t.courses.duplicatedNotice}
+        </Alert>
+      ) : searchParamsResolved.duplicated === "failed" ? (
+        <Alert tone="error" className="mb-5">
+          {t.courses.duplicateFailed}
+        </Alert>
+      ) : null}
+
+      {course.status === "archived" && isStaff ? (
+        <Alert tone="info" className="mb-5">
+          {t.courses.archivedBanner}
+        </Alert>
+      ) : null}
 
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <Badge
@@ -178,13 +212,12 @@ export default async function CoursePage({
                 ? "warning"
                 : "neutral"
           }
-          className="capitalize"
         >
-          {course.status}
+          {t.courses.statuses[course.status]}
         </Badge>
-        <Badge variant="brand">{labelOf(COURSE_LEVELS, course.level)}</Badge>
+        <Badge variant="brand">{t.courses.levels[course.level]}</Badge>
         <Badge variant="outline">
-          {labelOf(COURSE_LANGUAGES, course.language)}
+          {t.courses.languages[course.language]}
         </Badge>
         <span className="text-xs text-ink-faint">
           {course.start_date}
@@ -193,19 +226,19 @@ export default async function CoursePage({
       </div>
 
       <div className="mb-6 flex gap-1 border-b border-line">
-        {allowedTabs.map((t) => (
+        {allowedTabs.map((tabKey) => (
           <Link
-            key={t}
-            href={`/courses/${course.id}?tab=${t}`}
+            key={tabKey}
+            href={`/courses/${course.id}?tab=${tabKey}`}
             className={cn(
-              "relative px-4 py-2.5 text-sm font-medium capitalize transition-colors",
-              tab === t
+              "relative px-4 py-2.5 text-sm font-medium transition-colors",
+              tab === tabKey
                 ? "text-brand-700"
                 : "text-ink-faint hover:text-ink-soft",
             )}
           >
-            {t}
-            {tab === t ? (
+            {t.courses.tabs[tabKey]}
+            {tab === tabKey ? (
               <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent-500" />
             ) : null}
           </Link>
@@ -217,7 +250,7 @@ export default async function CoursePage({
           <div className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>About this course</CardTitle>
+                <CardTitle>{t.courses.about}</CardTitle>
               </CardHeader>
               <CardContent>
                 {course.description ? (
@@ -226,8 +259,8 @@ export default async function CoursePage({
                   </p>
                 ) : (
                   <p className="text-sm text-ink-faint">
-                    No description yet.
-                    {isAdmin ? " Add one to help students know what to expect." : ""}
+                    {t.courses.noDescription}
+                    {isAdmin ? t.courses.noDescriptionAdminHint : ""}
                   </p>
                 )}
               </CardContent>
@@ -235,12 +268,12 @@ export default async function CoursePage({
 
             <Card>
               <CardHeader>
-                <CardTitle>Upcoming live sessions</CardTitle>
+                <CardTitle>{t.courses.upcomingSessions}</CardTitle>
               </CardHeader>
               <CardContent>
                 {upcoming.length === 0 ? (
                   <p className="text-sm text-ink-faint">
-                    Nothing scheduled yet.
+                    {t.courses.nothingScheduled}
                   </p>
                 ) : (
                   <ul className="space-y-3">
@@ -257,10 +290,7 @@ export default async function CoursePage({
                             {s.title}
                           </p>
                           <p className="text-xs text-ink-faint">
-                            {format(
-                              new Date(s.scheduled_start),
-                              "EEE, d MMM · HH:mm",
-                            )}
+                            {formatDayTime(s.scheduled_start, locale)}
                           </p>
                         </div>
                         {s.join_url ? (
@@ -270,7 +300,7 @@ export default async function CoursePage({
                             rel="noreferrer"
                             className="text-xs font-medium text-brand-600 hover:text-brand-700"
                           >
-                            Join link
+                            {t.courses.joinLink}
                           </a>
                         ) : null}
                       </li>
@@ -284,7 +314,7 @@ export default async function CoursePage({
           <div className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Content</CardTitle>
+                <CardTitle>{t.courses.contentCard}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="flex items-center gap-3">
@@ -295,24 +325,23 @@ export default async function CoursePage({
                     <p className="text-2xl font-bold tabular-nums text-ink">
                       {publishedLessons}
                     </p>
-                    <p className="text-xs text-ink-faint">published lessons</p>
+                    <p className="text-xs text-ink-faint">{t.courses.publishedLessonsWord}</p>
                   </div>
                 </div>
                 <p className="mt-4 text-xs leading-relaxed text-ink-faint">
-                  The modules &amp; lessons workspace lands in Phase 3 — for
-                  now lesson links are managed by your teacher.
+                  {t.courses.contentCardBody}
                 </p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Teachers</CardTitle>
+                <CardTitle>{t.courses.overviewTeachers}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 {courseTeachers.length === 0 ? (
                   <p className="text-sm text-ink-faint">
-                    No teachers assigned yet.
+                    {t.courses.noTeachers}
                   </p>
                 ) : (
                   courseTeachers.map((ct) => {
@@ -327,10 +356,10 @@ export default async function CoursePage({
                             .join("")}
                         </span>
                         <span className="text-sm text-ink">
-                          {p?.full_name ?? "Unknown"}
+                          {p?.full_name ?? t.courses.unknownPerson}
                         </span>
                         {ct.is_primary ? (
-                          <Badge variant="accent">Lead</Badge>
+                          <Badge variant="accent">{t.courses.lead}</Badge>
                         ) : null}
                       </div>
                     );
@@ -364,6 +393,28 @@ export default async function CoursePage({
         <SessionsTab supabase={supabase} courseId={course.id} isStaff={isStaff} />
       ) : null}
 
+      {tab === "speaking" ? (
+        <SpeakingTab
+          supabase={supabase}
+          courseId={course.id}
+          isStaff={isStaff}
+          userId={profile.id}
+        />
+      ) : null}
+
+      {tab === "resources" ? (
+        <ResourcesTab supabase={supabase} courseId={course.id} isStaff={isStaff} />
+      ) : null}
+
+      {tab === "progress" ? (
+        <ProgressTab
+          supabase={supabase}
+          courseId={course.id}
+          isStaff={isStaff}
+          userId={profile.id}
+        />
+      ) : null}
+
       {tab === "announcements" ? (
         <AnnouncementsTab
           supabase={supabase}
@@ -377,12 +428,12 @@ export default async function CoursePage({
           {isAdmin ? (
             <Card>
               <CardHeader>
-                <CardTitle>Assign a teacher</CardTitle>
+                <CardTitle>{t.courses.assignTeacher}</CardTitle>
               </CardHeader>
               <CardContent>
                 <AssignTeacherForm courseId={course.id} />
                 <p className="mt-2 text-xs text-ink-faint">
-                  The account must already exist — create it under People.
+                  {t.courses.mustExistHint}
                 </p>
               </CardContent>
             </Card>
@@ -390,8 +441,8 @@ export default async function CoursePage({
 
           {courseTeachers.length === 0 ? (
             <EmptyState
-              title="No teachers yet"
-              description="Assign Jahongir and a second teacher to run this cohort."
+              title={t.courses.noTeachersYet}
+              description={t.courses.noTeachersBody}
             />
           ) : (
             <Card>
@@ -412,12 +463,12 @@ export default async function CoursePage({
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-ink">
-                          {p?.full_name ?? "Unknown"}
+                          {p?.full_name ?? t.courses.unknownPerson}
                         </p>
                         <p className="text-xs text-ink-faint">{p?.email}</p>
                       </div>
                       {ct.is_primary ? (
-                        <Badge variant="accent">Lead</Badge>
+                        <Badge variant="accent">{t.courses.lead}</Badge>
                       ) : null}
                       {isAdmin && !ct.is_primary ? (
                         <form action={removeTeacherAction}>
@@ -431,7 +482,7 @@ export default async function CoursePage({
                             variant="ghost"
                             size="sm"
                             type="submit"
-                            title="Remove from course"
+                            title={t.courses.removeFromCourse}
                           >
                             <UserMinus className="h-4 w-4" />
                           </Button>
@@ -450,20 +501,20 @@ export default async function CoursePage({
         <div className="max-w-2xl space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Enroll a student</CardTitle>
+              <CardTitle>{t.courses.enrollStudent}</CardTitle>
             </CardHeader>
             <CardContent>
               <EnrollStudentForm courseId={course.id} />
               <p className="mt-2 text-xs text-ink-faint">
-                The account must already exist — create it under People.
+                {t.courses.mustExistHint}
               </p>
             </CardContent>
           </Card>
 
           {enrollments.length === 0 ? (
             <EmptyState
-              title="No students enrolled"
-              description="Enrolled students will see this course on their dashboard."
+              title={t.courses.noStudentsYet}
+              description={t.courses.noStudentsBody}
             />
           ) : (
             <Card>
@@ -484,7 +535,7 @@ export default async function CoursePage({
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-ink">
-                          {p?.full_name ?? "Unknown"}
+                          {p?.full_name ?? t.courses.unknownPerson}
                         </p>
                         <p className="text-xs text-ink-faint">{p?.email}</p>
                       </div>
@@ -498,7 +549,7 @@ export default async function CoursePage({
                         }
                         className="capitalize"
                       >
-                        {e.status}
+                        {t.courses.enrollmentStatuses[e.status]}
                       </Badge>
                       {e.status === "active" ? (
                         <form action={setEnrollmentStatusAction}>
@@ -513,7 +564,7 @@ export default async function CoursePage({
                             variant="ghost"
                             size="sm"
                             type="submit"
-                            title="Mark as dropped"
+                            title={t.courses.markDroppedTitle}
                           >
                             <UserMinus className="h-4 w-4" />
                           </Button>

@@ -3,10 +3,12 @@ import Link from "next/link";
 import { AlmazzLogo } from "@/components/brand/logo";
 import { TriangleField, ZigzagStrip } from "@/components/brand/triangles";
 import { buttonVariants } from "@/components/ui/button";
+import { getI18n } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Page not found" };
 
-export default function NotFound() {
+export default async function NotFound() {
+  const { t } = await getI18n();
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-brand-950 text-white">
       <TriangleField className="opacity-60" />
@@ -22,21 +24,20 @@ export default function NotFound() {
           </span>
         </span>
         <h1 className="mt-10 text-3xl font-semibold tracking-tight sm:text-4xl">
-          This page is off the syllabus
+          {t.errors.notFoundTitle}
         </h1>
         <p className="mt-4 max-w-md text-base leading-relaxed text-brand-200">
-          The link may be old, mistyped, or pointing at something that hasn’t
-          been published yet.
+          {t.errors.notFoundBody}
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link href="/dashboard" className={buttonVariants({ variant: "accent", size: "lg" })}>
-            Go to my dashboard
+            {t.errors.goDashboard}
           </Link>
           <Link
             href="/"
             className="inline-flex h-12 items-center justify-center rounded-field border border-white/25 px-6 text-base font-medium text-white transition-colors hover:bg-white/10"
           >
-            Back to the homepage
+            {t.errors.backHome}
           </Link>
         </div>
       </main>

@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { RotateCcw } from "lucide-react";
 import { AlmazzIcon } from "@/components/brand/logo";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 export default function RouteError({
   error,
@@ -13,6 +14,7 @@ export default function RouteError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useT();
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -24,24 +26,23 @@ export default function RouteError({
           <AlmazzIcon className="h-7 w-7 -rotate-45" color="#1860c6" />
         </span>
         <h1 className="mt-6 text-xl font-semibold tracking-tight text-ink">
-          Something went wrong
+          {t.errors.errorTitle}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-          The page hit an unexpected error. It wasn’t anything you did — try
-          again, and if it keeps happening, let your teacher or admin know.
+          {t.errors.errorBody}
         </p>
         {error.digest ? (
           <p className="mt-3 text-xs text-ink-faint">
-            Reference: <span className="tabular-nums">{error.digest}</span>
+            {t.errors.reference} <span className="tabular-nums">{error.digest}</span>
           </p>
         ) : null}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Button onClick={reset}>
             <RotateCcw className="h-4 w-4" strokeWidth={2.2} />
-            Try again
+            {t.errors.tryAgain}
           </Button>
           <Link href="/dashboard" className={buttonVariants({ variant: "secondary" })}>
-            Go to dashboard
+            {t.errors.goDashboardShort}
           </Link>
         </div>
       </div>

@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireRole, requireUser } from "@/lib/permissions";
+import { getI18n } from "@/lib/i18n/server";
+import { fill } from "@/lib/i18n/config";
 import {
   gradeSchema,
   homeworkSchema,
@@ -27,6 +29,7 @@ export async function createHomeworkAction(
   _prev: HomeworkFormState,
   formData: FormData,
 ): Promise<HomeworkFormState> {
+  const { t } = await getI18n();
   const { supabase, user } = await requireRole("admin", "teacher");
   const parsed = homeworkSchema.safeParse({
     course_id: formData.get("course_id"),
@@ -34,14 +37,14 @@ export async function createHomeworkAction(
     instructions: formData.get("instructions"),
     skill: formData.get("skill"),
     homework_type: formData.get("homework_type"),
-    lesson_id: formData.get("lesson_id"),
+    lesson_id: formData.get("lesson_id") ?? "",
     assigned_date: formData.get("assigned_date"),
     due_at: formData.get("due_at"),
     time_limit_minutes: formData.get("time_limit_minutes") || undefined,
     max_score: formData.get("max_score") || undefined,
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form" };
+    return { error: parsed.error.issues[0]?.message ?? t.forms.checkForm };
   }
   const d = parsed.data;
 
@@ -64,7 +67,7 @@ export async function createHomeworkAction(
     })
     .select("id")
     .single<{ id: string }>();
-  if (error || !created) return { error: "Could not create the homework." };
+  if (error || !created) return { error: t.homework.actions.createFailed };
 
   redirect(homeworkPath(d.course_id, created.id));
 }
@@ -73,6 +76,7 @@ export async function updateHomeworkAction(
   _prev: HomeworkFormState,
   formData: FormData,
 ): Promise<HomeworkFormState> {
+  const { t } = await getI18n();
   const { supabase } = await requireRole("admin", "teacher");
   const parsed = updateHomeworkSchema.safeParse({
     homework_id: formData.get("homework_id"),
@@ -80,14 +84,14 @@ export async function updateHomeworkAction(
     instructions: formData.get("instructions"),
     skill: formData.get("skill"),
     homework_type: formData.get("homework_type"),
-    lesson_id: formData.get("lesson_id"),
+    lesson_id: formData.get("lesson_id") ?? "",
     assigned_date: formData.get("assigned_date"),
     due_at: formData.get("due_at"),
     time_limit_minutes: formData.get("time_limit_minutes") || undefined,
     max_score: formData.get("max_score") || undefined,
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form" };
+    return { error: parsed.error.issues[0]?.message ?? t.forms.checkForm };
   }
   const d = parsed.data;
 
@@ -108,11 +112,11 @@ export async function updateHomeworkAction(
     .eq("id", d.homework_id)
     .select("course_id")
     .single<{ course_id: string }>();
-  if (error || !updated) return { error: "Could not save the homework." };
+  if (error || !updated) return { error: t.homework.actions.saveFailed };
 
   revalidatePath(homeworkPath(updated.course_id, d.homework_id));
   revalidatePath(`/courses/${updated.course_id}`);
-  return { success: "Homework saved." };
+  return { success: t.homework.actions.saved };
 }
 
 export async function toggleHomeworkPublishedAction(formData: FormData) {
@@ -145,6 +149,7 @@ export async function createQuestionSetAction(
   _prev: HomeworkFormState,
   formData: FormData,
 ): Promise<HomeworkFormState> {
+  const { t } = await getI18n();
   const { supabase } = await requireRole("admin", "teacher");
   const parsed = questionSetSchema.safeParse({
     homework_id: formData.get("homework_id"),
@@ -153,7 +158,7 @@ export async function createQuestionSetAction(
     audio_url: formData.get("audio_url"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form" };
+    return { error: parsed.error.issues[0]?.message ?? t.forms.checkForm };
   }
   const d = parsed.data;
 
@@ -162,7 +167,7 @@ export async function createQuestionSetAction(
     .select("course_id")
     .eq("id", d.homework_id)
     .single<{ course_id: string }>();
-  if (!hw) return { error: "Homework not found." };
+  if (!hw) return { error: t.homework.actions.notFound };
 
   const { count } = await supabase
     .from("question_sets")
@@ -176,10 +181,10 @@ export async function createQuestionSetAction(
     audio_url: d.audio_url || null,
     order_index: count ?? 0,
   });
-  if (error) return { error: "Could not add the section." };
+  if (error) return { error: t.homework.actions.sectionFailed };
 
   revalidatePath(homeworkPath(hw.course_id, d.homework_id));
-  return { success: "Section added." };
+  return { success: t.homework.actions.sectionAdded };
 }
 
 export async function deleteQuestionSetAction(formData: FormData) {
@@ -197,6 +202,7 @@ export async function createQuestionAction(
   _prev: HomeworkFormState,
   formData: FormData,
 ): Promise<HomeworkFormState> {
+  const { t } = await getI18n();
   const { supabase } = await requireRole("admin", "teacher");
   const parsed = questionSchema.safeParse({
     question_set_id: formData.get("question_set_id"),
@@ -209,7 +215,7 @@ export async function createQuestionAction(
     explanation: formData.get("explanation"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form" };
+    return { error: parsed.error.issues[0]?.message ?? t.forms.checkForm };
   }
   const d = parsed.data;
 
@@ -251,7 +257,7 @@ export async function createQuestionAction(
       .order("order_index", { ascending: false })
       .limit(1),
   ]);
-  if (!setRow) return { error: "Section not found." };
+  if (!setRow) return { error: t.homework.actions.sectionNotFound };
   const nextIndex = ((top?.[0]?.order_index as number | undefined) ?? -1) + 1;
 
   const { data: question, error } = await supabase
@@ -266,7 +272,7 @@ export async function createQuestionAction(
     })
     .select("id")
     .single<{ id: string }>();
-  if (error || !question) return { error: "Could not add the question." };
+  if (error || !question) return { error: t.homework.actions.questionFailed };
 
   const { error: answerError } = await supabase
     .from("question_answers")
@@ -277,11 +283,11 @@ export async function createQuestionAction(
     });
   if (answerError) {
     await supabase.from("questions").delete().eq("id", question.id);
-    return { error: "Could not save the answer key — question rolled back." };
+    return { error: t.homework.actions.keyRolledBack };
   }
 
   revalidatePath(homeworkPath(setRow.homework.course_id, setRow.homework_id));
-  return { success: "Question added with its answer key." };
+  return { success: t.homework.actions.questionAdded };
 }
 
 export async function deleteQuestionAction(formData: FormData) {
@@ -318,18 +324,19 @@ export async function submitHomeworkAction(
   _prev: HomeworkFormState,
   formData: FormData,
 ): Promise<HomeworkFormState> {
+  const { t } = await getI18n();
   const { supabase, profile, user } = await requireUser();
   if (profile.role !== "student") return null;
 
   const homeworkId = String(formData.get("homework_id") ?? "");
   const courseId = String(formData.get("course_id") ?? "");
   const intent = String(formData.get("intent") ?? "save");
-  if (!homeworkId || !courseId) return { error: "Missing homework." };
+  if (!homeworkId || !courseId) return { error: t.homework.actions.missingHomework };
 
   const answers = collectAnswers(formData);
   const link = answers.link;
   if (link && !/^https?:\/\//.test(link)) {
-    return { error: "The link must start with http(s)://" };
+    return { error: t.homework.actions.linkHttp };
   }
 
   const submitting = intent === "submit";
@@ -348,18 +355,15 @@ export async function submitHomeworkAction(
     .from("homework_submissions")
     .upsert(payload, { onConflict: "homework_id,student_id" });
   if (error) {
-    return {
-      error:
-        "Could not save — if you already submitted, answers are locked. Ask your teacher to reopen it.",
-    };
+    return { error: t.homework.actions.lockedMsg };
   }
 
   revalidatePath(homeworkPath(courseId, homeworkId));
   revalidatePath(`/courses/${courseId}`);
   return {
     success: submitting
-      ? "Submitted! Your teacher will review it."
-      : "Draft saved — submit when you're ready.",
+      ? t.homework.actions.submittedMsg
+      : t.homework.actions.draftSavedMsg,
   };
 }
 
@@ -381,6 +385,7 @@ export async function gradeSubmissionAction(
   _prev: HomeworkFormState,
   formData: FormData,
 ): Promise<HomeworkFormState> {
+  const { t } = await getI18n();
   const { supabase, user } = await requireRole("admin", "teacher");
   const parsed = gradeSchema.safeParse({
     submission_id: formData.get("submission_id"),
@@ -388,7 +393,7 @@ export async function gradeSubmissionAction(
     feedback_summary: formData.get("feedback_summary"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the score" };
+    return { error: parsed.error.issues[0]?.message ?? t.homework.actions.checkScore };
   }
   const d = parsed.data;
 
@@ -400,11 +405,11 @@ export async function gradeSubmissionAction(
       homework_id: string;
       homework: Pick<Homework, "course_id" | "max_score">;
     }>();
-  if (!submission) return { error: "Submission not found." };
+  if (!submission) return { error: t.homework.actions.submissionNotFound };
 
   const max = submission.homework.max_score;
   if (max != null && d.score > Number(max)) {
-    return { error: `Score can't be above the maximum of ${max}.` };
+    return { error: fill(t.homework.actions.scoreAboveMax, { max }) };
   }
 
   const { error } = await supabase
@@ -418,10 +423,10 @@ export async function gradeSubmissionAction(
       marked_by: user.id,
     })
     .eq("id", d.submission_id);
-  if (error) return { error: "Could not save the grade." };
+  if (error) return { error: t.homework.actions.gradeFailed };
 
   revalidatePath(
     homeworkPath(submission.homework.course_id, submission.homework_id),
   );
-  return { success: "Grade saved — the student can see it now." };
+  return { success: t.homework.actions.gradeSaved };
 }

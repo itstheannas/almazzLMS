@@ -7,11 +7,8 @@ import {
   updateHomeworkAction,
   type HomeworkFormState,
 } from "@/features/homework/actions";
-import {
-  HOMEWORK_SKILLS,
-  HOMEWORK_TYPES,
-} from "@/lib/validation/homework";
 import { isoToTashkentInput } from "@/lib/datetime";
+import { useT } from "@/lib/i18n/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,46 +26,51 @@ function HomeworkFields({
   initial?: Homework;
   defaultDate: string;
 }) {
+  const t = useT();
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5 sm:col-span-2">
-          <Label>Title</Label>
+          <Label>{t.homework.fieldTitle}</Label>
           <Input
             name="title"
             defaultValue={initial?.title}
-            placeholder="Listening practice: campus conversation"
+            placeholder={t.homework.titlePlaceholder}
             required
           />
         </div>
         <div className="space-y-1.5">
-          <Label>Type</Label>
+          <Label>{t.homework.fieldType}</Label>
           <Select
             name="homework_type"
             defaultValue={initial?.homework_type ?? "general"}
           >
-            {HOMEWORK_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
+            {(["general", "speaking_prep", "reading_set", "listening_set"] as const).map(
+              (value) => (
+                <option key={value} value={value}>
+                  {t.labels.homeworkTypes[value]}
+                </option>
+              ),
+            )}
           </Select>
           <p className="text-xs text-ink-faint">
-            Reading and Listening sets carry question sections with answer keys.
+            {t.homework.typeHint}
           </p>
         </div>
         <div className="space-y-1.5">
-          <Label>Skill</Label>
+          <Label>{t.homework.fieldSkill}</Label>
           <Select name="skill" defaultValue={initial?.skill ?? "mixed"}>
-            {HOMEWORK_SKILLS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
+            {(
+              Object.keys(t.labels.skills) as Array<keyof typeof t.labels.skills>
+            ).map((value) => (
+              <option key={value} value={value}>
+                {t.labels.skills[value]}
               </option>
             ))}
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label>Assigned date</Label>
+          <Label>{t.homework.assignedDate}</Label>
           <Input
             name="assigned_date"
             type="date"
@@ -77,7 +79,7 @@ function HomeworkFields({
           />
         </div>
         <div className="space-y-1.5">
-          <Label>Due (optional, Tashkent time)</Label>
+          <Label>{t.homework.dueOptional}</Label>
           <Input
             name="due_at"
             type="datetime-local"
@@ -87,7 +89,7 @@ function HomeworkFields({
           />
         </div>
         <div className="space-y-1.5">
-          <Label>Time limit, minutes (optional)</Label>
+          <Label>{t.homework.timeLimit}</Label>
           <Input
             name="time_limit_minutes"
             type="number"
@@ -97,11 +99,11 @@ function HomeworkFields({
             placeholder="20"
           />
           <p className="text-xs text-ink-faint">
-            Enforced when the timed test player arrives; shown to students now.
+            {t.homework.timeLimitHint}
           </p>
         </div>
         <div className="space-y-1.5">
-          <Label>Max score (optional)</Label>
+          <Label>{t.homework.maxScore}</Label>
           <Input
             name="max_score"
             type="number"
@@ -114,9 +116,9 @@ function HomeworkFields({
         </div>
         {lessons.length > 0 ? (
           <div className="space-y-1.5">
-            <Label>Linked lesson (optional)</Label>
+            <Label>{t.homework.linkedLesson}</Label>
             <Select name="lesson_id" defaultValue={initial?.lesson_id ?? ""}>
-              <option value="">No lesson</option>
+              <option value="">{t.homework.noLesson}</option>
               {lessons.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.title}
@@ -127,12 +129,12 @@ function HomeworkFields({
         ) : null}
       </div>
       <div className="space-y-1.5">
-        <Label>Instructions (optional)</Label>
+        <Label>{t.homework.instructions}</Label>
         <Textarea
           name="instructions"
           rows={4}
           defaultValue={initial?.instructions ?? ""}
-          placeholder="What to do, how long it should take, and what good work looks like."
+          placeholder={t.homework.instructionsPlaceholder}
         />
       </div>
     </>
@@ -148,6 +150,7 @@ export function HomeworkCreateForm({
   lessons: Pick<Lesson, "id" | "title">[];
   defaultDate: string;
 }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<HomeworkFormState, FormData>(
     createHomeworkAction,
     null,
@@ -159,7 +162,7 @@ export function HomeworkCreateForm({
       <input type="hidden" name="course_id" value={courseId} />
       <HomeworkFields lessons={lessons} defaultDate={defaultDate} />
       <Button type="submit" disabled={pending}>
-        {pending ? "Creating…" : "Create homework as draft"}
+        {pending ? t.common.creating : t.homework.createAsDraft}
       </Button>
     </form>
   );
@@ -174,6 +177,7 @@ export function HomeworkEditForm({
   lessons: Pick<Lesson, "id" | "title">[];
   defaultDate: string;
 }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<HomeworkFormState, FormData>(
     updateHomeworkAction,
     null,
@@ -197,7 +201,7 @@ export function HomeworkEditForm({
         defaultDate={defaultDate}
       />
       <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Save homework"}
+        {pending ? t.common.saving : t.homework.saveHomework}
       </Button>
     </form>
   );

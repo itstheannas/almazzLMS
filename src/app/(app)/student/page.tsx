@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { format } from "date-fns";
+import { formatDayTime, tashkentToday } from "@/lib/datetime";
+import { fill } from "@/lib/i18n/config";
 import { Video, BookOpen, ArrowRight } from "lucide-react";
 import { requireRole } from "@/lib/permissions";
+import { getI18n } from "@/lib/i18n/server";
 import { PageHeader } from "@/components/app/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -68,6 +70,7 @@ function ProgressRing({ percent }: { percent: number }) {
 
 export default async function StudentDashboard() {
   const { supabase, profile } = await requireRole("student");
+  const { t, locale } = await getI18n();
 
   const { data: enrData } = await supabase
     .from("enrollments")
@@ -83,17 +86,17 @@ export default async function StudentDashboard() {
       <>
         <PageHeader
           title={`Salom, ${profile.full_name.split(/\s+/)[0]}`}
-          description="Your IELTS journey starts here."
+          description={t.dash.studentSubtitle}
         />
         <EmptyState
-          title="You're not enrolled yet"
-          description="Once Almazz enrolls you in a cohort, your lessons, homework and feedback will appear here."
+          title={t.dash.notEnrolled}
+          description={t.dash.notEnrolledBody}
         />
       </>
     );
   }
 
-  const today = format(new Date(), "yyyy-MM-dd");
+  const today = tashkentToday();
 
   const [
     { data: courseData },
@@ -151,7 +154,7 @@ export default async function StudentDashboard() {
     <>
       <PageHeader
         title={`Salom, ${profile.full_name.split(/\s+/)[0]}`}
-        description="Keep the rhythm — a little every day moves the band score."
+        description={t.dash.studentSubtitleActive}
       />
 
       {course ? (
@@ -171,11 +174,11 @@ export default async function StudentDashboard() {
                 {course.title}
               </h2>
               <p className="mt-1 text-sm text-brand-200">
-                {watched} of {total} lessons watched
+                {fill(t.dash.lessonsWatched, { watched, total })}
               </p>
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-field bg-white/10 px-3 py-2 text-sm font-medium text-white transition-colors group-hover:bg-white/20">
-              Open course <ArrowRight className="h-4 w-4" />
+              {t.dash.openCourse} <ArrowRight className="h-4 w-4" />
             </span>
           </div>
         </Link>
@@ -184,13 +187,12 @@ export default async function StudentDashboard() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card className="animate-fade-up">
           <CardHeader>
-            <CardTitle>Today&rsquo;s homework</CardTitle>
+            <CardTitle>{t.dash.todaysHomework}</CardTitle>
           </CardHeader>
           <CardContent>
             {todaysHomework.length === 0 ? (
               <p className="text-sm text-ink-faint">
-                Nothing assigned for today — review yesterday&rsquo;s lesson or
-                rest well.
+                {t.dash.noHomeworkToday}
               </p>
             ) : (
               <>
@@ -210,8 +212,8 @@ export default async function StudentDashboard() {
                         </p>
                         <p className="text-xs text-ink-faint">
                           {hw.due_at
-                            ? `due ${format(new Date(hw.due_at), "EEE d MMM, HH:mm")}`
-                            : "no deadline set"}
+                            ? fill(t.dash.dueAt, { when: formatDayTime(hw.due_at, locale) })
+                            : t.dash.noDeadline}
                         </p>
                       </div>
                       <Badge variant="brand" className="capitalize">
@@ -222,7 +224,7 @@ export default async function StudentDashboard() {
                   ))}
                 </ul>
                 <p className="mt-3 text-xs text-ink-faint">
-                  Open a task to do it and submit right here on Almazz.
+                  {t.dash.openTaskHint}
                 </p>
               </>
             )}
@@ -232,7 +234,7 @@ export default async function StudentDashboard() {
         <div className="space-y-6">
           <Card className="animate-fade-up" style={{ animationDelay: "60ms" }}>
             <CardHeader>
-              <CardTitle>Next live session</CardTitle>
+              <CardTitle>{t.dash.nextSession}</CardTitle>
             </CardHeader>
             <CardContent>
               {nextSession ? (
@@ -245,10 +247,7 @@ export default async function StudentDashboard() {
                       {nextSession.title}
                     </p>
                     <p className="text-xs text-ink-faint">
-                      {format(
-                        new Date(nextSession.scheduled_start),
-                        "EEEE d MMM · HH:mm",
-                      )}
+                      {formatDayTime(nextSession.scheduled_start, locale)}
                     </p>
                     {nextSession.join_url ? (
                       <a
@@ -272,7 +271,7 @@ export default async function StudentDashboard() {
 
           <Card className="animate-fade-up" style={{ animationDelay: "120ms" }}>
             <CardHeader>
-              <CardTitle>Latest feedback</CardTitle>
+              <CardTitle>{t.dash.latestFeedback}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between gap-3">

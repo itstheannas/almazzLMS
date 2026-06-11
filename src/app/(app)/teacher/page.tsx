@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { format } from "date-fns";
 import { GraduationCap, Users, Video, ArrowRight } from "lucide-react";
 import { requireRole } from "@/lib/permissions";
+import { getI18n } from "@/lib/i18n/server";
+import { formatDayTime } from "@/lib/datetime";
 import { PageHeader } from "@/components/app/page-header";
 import { StatCard } from "@/components/app/stat-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -61,35 +62,36 @@ export default async function TeacherDashboard() {
   const courseTitle = (id: string) =>
     courses.find((c) => c.id === id)?.title ?? "Course";
   const firstName = profile.full_name.split(/\s+/)[0];
+  const { t, locale } = await getI18n();
 
   return (
     <>
       <PageHeader
         title={`Salom, ${firstName}`}
-        description="Your courses and what's coming up."
+        description={t.dash.teacherSubtitle}
       />
 
       {assignments.length === 0 ? (
         <EmptyState
-          title="No courses assigned yet"
-          description="Once the administrator assigns you to a course, it will appear here with your students and schedule."
+          title={t.dash.noCoursesAssigned}
+          description={t.dash.noCoursesAssignedBody}
         />
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
             <StatCard
-              label="My courses"
+              label={t.dash.myCourses}
               value={courses.length}
               icon={GraduationCap}
             />
             <StatCard
-              label="Active students"
+              label={t.dash.activeStudents}
               value={students}
               icon={Users}
               tone="accent"
             />
             <StatCard
-              label="Live sessions · 7 days"
+              label={t.dash.liveSessions7}
               value={sessions.length}
               icon={Video}
             />
@@ -98,7 +100,7 @@ export default async function TeacherDashboard() {
           <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
             <Card className="animate-fade-up">
               <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>My courses</CardTitle>
+                <CardTitle>{t.dash.myCourses}</CardTitle>
                 <Link
                   href="/courses"
                   className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700"
@@ -143,7 +145,7 @@ export default async function TeacherDashboard() {
 
             <Card className="animate-fade-up" style={{ animationDelay: "60ms" }}>
               <CardHeader>
-                <CardTitle>Upcoming live sessions</CardTitle>
+                <CardTitle>{t.dash.upcomingSessions}</CardTitle>
               </CardHeader>
               <CardContent>
                 {sessions.length === 0 ? (
@@ -163,10 +165,7 @@ export default async function TeacherDashboard() {
                           </p>
                           <p className="text-xs text-ink-faint">
                             {courseTitle(s.course_id)} ·{" "}
-                            {format(
-                              new Date(s.scheduled_start),
-                              "EEE d MMM, HH:mm",
-                            )}
+                            {formatDayTime(s.scheduled_start, locale)}
                           </p>
                         </div>
                         {s.join_url ? (

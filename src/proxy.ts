@@ -1,4 +1,4 @@
-﻿import { type NextRequest } from "next/server";
+import { type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 import {
   applySecurityHeaders,
@@ -6,7 +6,7 @@ import {
   generateNonce,
 } from "@/lib/security/headers";
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const nonce = generateNonce();
   const csp = buildContentSecurityPolicy(nonce);
 
@@ -24,4 +24,3 @@ export const config = {
     "/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2?)$).*)",
   ],
 };
-

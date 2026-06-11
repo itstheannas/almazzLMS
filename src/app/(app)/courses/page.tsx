@@ -6,25 +6,57 @@ import { PageHeader } from "@/components/app/page-header";
 import { CourseCard } from "@/features/courses/components/course-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonVariants } from "@/components/ui/button";
+import { getI18n } from "@/lib/i18n/server";
+import { cn } from "@/lib/utils";
 import type { Course } from "@/types/database";
 
 export const metadata: Metadata = { title: "Courses" };
 
-export default async function CoursesPage() {
+const FILTERS = ["all", "active", "draft", "archived"] as const;
+type StatusFilter = (typeof FILTERS)[number];
+
+export default async function CoursesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
   const { supabase, profile } = await requireUser();
+  const { t } = await getI18n();
+  const isStaff = profile.role === "admin" || profile.role === "teacher";
+
+  const params = await searchParams;
+  const filter: StatusFilter = FILTERS.includes(params.status as StatusFilter)
+    ? (params.status as StatusFilter)
+    : "all";
 
   const { data } = await supabase
     .from("courses")
     .select("*")
     .order("created_at", { ascending: false });
-  const courses = (data ?? []) as Course[];
+  const allCourses = (data ?? []) as Course[];
+  const counts = {
+    all: allCourses.length,
+    active: allCourses.filter((c) => c.status === "active").length,
+    draft: allCourses.filter((c) => c.status === "draft").length,
+    archived: allCourses.filter((c) => c.status === "archived").length,
+  };
+  const courses =
+    !isStaff || filter === "all"
+      ? allCourses
+      : allCourses.filter((c) => c.status === filter);
+  const filterLabels: Record<StatusFilter, string> = {
+    all: t.courses.filterAll,
+    active: t.courses.statuses.active,
+    draft: t.courses.statuses.draft,
+    archived: t.courses.statuses.archived,
+  };
 
   const heading =
     profile.role === "admin"
-      ? "All courses"
+      ? t.courses.listTitleAll
       : profile.role === "teacher"
-        ? "My courses"
-        : "My course";
+        ? t.courses.listTitleMy
+        : t.courses.listTitleSingle;
 
   return (
     <>
@@ -32,32 +64,59 @@ export default async function CoursesPage() {
         title={heading}
         description={
           profile.role === "student"
-            ? "Everything for your cohort lives inside the course."
-            : "Cohorts, schedules and the people inside them."
+            ? t.courses.listSubtitleStudent
+            : t.courses.listSubtitleStaff
         }
         actions={
           profile.role === "admin" ? (
             <Link href="/courses/new" className={buttonVariants({})}>
-              <Plus className="h-4 w-4" /> New course
+              <Plus className="h-4 w-4" /> {t.courses.newCourse}
             </Link>
           ) : undefined
         }
       />
 
+      {isStaff && allCourses.length > 0 ? (
+        <div className="mb-6 flex flex-wrap gap-2">
+          {FILTERS.map((value) => (
+            <Link
+              key={value}
+              href={value === "all" ? "/courses" : `/courses?status=${value}`}
+              className={cn(
+                "rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors",
+                filter === value
+                  ? "border-brand-600 bg-brand-600 text-white"
+                  : "border-line bg-white text-ink-soft hover:border-brand-300 hover:text-brand-700",
+              )}
+            >
+              {filterLabels[value]}
+              <span
+                className={cn(
+                  "ml-1.5 tabular-nums",
+                  filter === value ? "text-brand-200" : "text-ink-faint",
+                )}
+              >
+                {counts[value]}
+              </span>
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
       {courses.length === 0 ? (
         <EmptyState
-          title="No courses yet"
+          title={t.courses.noCourses}
           description={
             profile.role === "admin"
-              ? "Create the first cohort to start enrolling students."
+              ? t.courses.noCoursesAdmin
               : profile.role === "teacher"
-                ? "You haven't been assigned to a course yet. Ask the administrator."
-                : "You're not enrolled yet. Contact Almazz to join a cohort."
+                ? t.courses.noCoursesTeacher
+                : t.courses.noCoursesStudent
           }
           action={
             profile.role === "admin" ? (
               <Link href="/courses/new" className={buttonVariants({})}>
-                <Plus className="h-4 w-4" /> Create course
+                <Plus className="h-4 w-4" /> {t.courses.createCta}
               </Link>
             ) : undefined
           }

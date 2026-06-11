@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getI18n } from "@/lib/i18n/server";
+import { LocaleSwitcher } from "@/components/app/locale-switcher";
 import {
   BookOpen,
   CalendarCheck,
@@ -23,89 +25,57 @@ export const metadata: Metadata = {
     "The online home of Almazz English Academy: recorded lessons, live classes, daily homework and examiner-style IELTS feedback in one place.",
 };
 
-const SKILLS = [
-  {
-    icon: Headphones,
-    title: "Listening",
-    body: "Timed, computer-delivered practice sections with instant scoring on objective tasks.",
-  },
-  {
-    icon: BookOpen,
-    title: "Reading",
-    body: "Passage-based sets in real exam format — True/False/Not Given, gap fills and more.",
-  },
-  {
-    icon: PenLine,
-    title: "Writing",
-    body: "Submit Task 1 and Task 2 online and get band scores across all four criteria, with inline comments.",
-  },
-  {
-    icon: Mic,
-    title: "Speaking",
-    body: "Book one-to-one speaking slots with your teacher and receive structured feedback after each session.",
-  },
-] as const;
-
-const STEPS = [
-  {
-    icon: UserRoundCheck,
-    step: "01",
-    title: "Join your cohort",
-    body: "Accounts are created by the academy, so every classroom stays private. You sign in with the credentials your teacher gives you.",
-  },
-  {
-    icon: CalendarCheck,
-    step: "02",
-    title: "Learn every day",
-    body: "Recorded lessons, scheduled live classes and daily homework keep a steady rhythm from week one to exam day.",
-  },
-  {
-    icon: MessageSquareText,
-    step: "03",
-    title: "Get real feedback",
-    body: "Teachers mark your writing and speaking the way examiners do — criterion by criterion, band by band.",
-  },
-] as const;
-
-const JOURNEY = [
-  { value: "5.5", tone: "muted" as const, label: "Diagnostic" },
-  { value: "6.5", tone: "outline" as const, label: "Mid-course" },
-  { value: "7.0", tone: "brand" as const, label: "Mock exam" },
-  { value: "7.5+", tone: "accent" as const, label: "Exam day" },
-];
-
-export default function LandingPage() {
+export default async function LandingPage() {
+  const { locale, t } = await getI18n();
+  const skills = [
+    { icon: Headphones, title: t.labels.skills.listening, body: t.landing.skillListeningBody },
+    { icon: BookOpen, title: t.labels.skills.reading, body: t.landing.skillReadingBody },
+    { icon: PenLine, title: t.labels.skills.writing, body: t.landing.skillWritingBody },
+    { icon: Mic, title: t.labels.skills.speaking, body: t.landing.skillSpeakingBody },
+  ];
+  const steps = [
+    { icon: UserRoundCheck, step: "01", title: t.landing.step1Title, body: t.landing.step1Body },
+    { icon: CalendarCheck, step: "02", title: t.landing.step2Title, body: t.landing.step2Body },
+    { icon: MessageSquareText, step: "03", title: t.landing.step3Title, body: t.landing.step3Body },
+  ];
+  const journey = [
+    { value: "5.5", tone: "muted" as const, label: t.landing.journeyStops.diagnostic },
+    { value: "6.5", tone: "outline" as const, label: t.landing.journeyStops.midCourse },
+    { value: "7.0", tone: "brand" as const, label: t.landing.journeyStops.mock },
+    { value: "7.5+", tone: "accent" as const, label: t.landing.journeyStops.examDay },
+  ];
   return (
     <div className="min-h-dvh bg-surface text-ink">
 
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <AlmazzLogo className="h-9 w-auto" />
-        <Link href="/login" className={buttonVariants({ size: "md" })}>
-          Sign in
-        </Link>
+        <div className="flex items-center gap-3">
+          <LocaleSwitcher current={locale} />
+          <Link href="/login" className={buttonVariants({ size: "md" })}>
+            {t.common.signIn}
+          </Link>
+        </div>
       </header>
 
       <section className="mx-auto max-w-6xl px-6 pb-20 pt-10 sm:pt-16">
         <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="animate-fade-up">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-accent-600">
-              Almazz English Academy
+              {t.landing.academy}
             </p>
             <h1 className="mt-4 text-4xl font-semibold leading-[1.08] tracking-tight text-ink sm:text-5xl">
-              A clear system for your{" "}
-              <span className="text-brand-600">IELTS result.</span>
+              {t.landing.heroTitleStart}{" "}
+              <span className="text-brand-600">{t.landing.heroTitleAccent}</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
-              Almazz LMS is the online home of our academy — lessons, live
-              classes, daily homework and examiner-style feedback, organised so
-              you always know what to do next.
+              {t.landing.heroBody}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 href="/login"
                 className={buttonVariants({ size: "lg" })}
               >
-                Sign in to your academy
+                {t.landing.ctaPrimary}
               </Link>
               <a
                 href="#how-it-works"
@@ -113,12 +83,11 @@ export default function LandingPage() {
                   buttonVariants({ variant: "secondary", size: "lg" }),
                 )}
               >
-                How it works
+                {t.landing.ctaSecondary}
               </a>
             </div>
             <p className="mt-4 text-sm text-ink-faint">
-              Student accounts are created by the academy — ask your teacher
-              for access.
+              {t.landing.accountsNote}
             </p>
           </div>
 
@@ -129,13 +98,13 @@ export default function LandingPage() {
                 <AlmazzIcon className="h-20 w-20" color="#ffffff" />
                 <div>
                   <p className="text-center text-sm font-medium uppercase tracking-[0.3em] text-brand-200">
-                    Four skills, one system
+                    {t.landing.fourSkills}
                   </p>
                   <div className="mt-6 flex items-end justify-center gap-5 sm:gap-7">
-                    <BandDiamond value="L" tone="accent" label="Listening" />
-                    <BandDiamond value="R" tone="accent" label="Reading" />
-                    <BandDiamond value="W" tone="accent" label="Writing" />
-                    <BandDiamond value="S" tone="accent" label="Speaking" />
+                    <BandDiamond value="L" tone="accent" label={t.labels.skills.listening} />
+                    <BandDiamond value="R" tone="accent" label={t.labels.skills.reading} />
+                    <BandDiamond value="W" tone="accent" label={t.labels.skills.writing} />
+                    <BandDiamond value="S" tone="accent" label={t.labels.skills.speaking} />
                   </div>
                 </div>
               </div>
@@ -152,14 +121,14 @@ export default function LandingPage() {
         <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-600">
-              The full exam, covered
+              {t.landing.skillsKicker}
             </p>
             <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
-              Practice every paper the way you’ll sit it
+              {t.landing.skillsTitle}
             </h2>
           </div>
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {SKILLS.map(({ icon: Icon, title, body }) => (
+            {skills.map(({ icon: Icon, title, body }) => (
               <div
                 key={title}
                 className="group relative overflow-hidden rounded-card border border-line bg-white p-6 shadow-card transition-shadow hover:shadow-card-lg"
@@ -180,14 +149,14 @@ export default function LandingPage() {
       <section id="how-it-works" className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-600">
-            How it works
+            {t.landing.howKicker}
           </p>
           <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Three steps from first class to exam day
+            {t.landing.howTitle}
           </h2>
         </div>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {STEPS.map(({ icon: Icon, step, title, body }) => (
+          {steps.map(({ icon: Icon, step, title, body }) => (
             <div
               key={step}
               className="relative rounded-card border border-line bg-white p-6 shadow-card"
@@ -212,13 +181,13 @@ export default function LandingPage() {
       <section className="border-y border-line bg-white">
         <div className="mx-auto max-w-6xl px-6 py-16 text-center sm:py-20">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-600">
-            The journey we coach
+            {t.landing.journeyKicker}
           </p>
           <h2 className="mx-auto mt-3 max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">
-            Every band step is tracked, marked and explained
+            {t.landing.journeyTitle}
           </h2>
           <div className="mx-auto mt-12 flex max-w-2xl items-start justify-between gap-2">
-            {JOURNEY.map((stop, i) => (
+            {journey.map((stop, i) => (
               <div key={stop.label} className="flex flex-1 items-center">
                 <BandDiamond
                   value={stop.value}
@@ -227,7 +196,7 @@ export default function LandingPage() {
                   label={stop.label}
                   className="mx-auto"
                 />
-                {i < JOURNEY.length - 1 ? (
+                {i < journey.length - 1 ? (
                   <span
                     aria-hidden="true"
                     className="mx-1 mt-[-22px] hidden h-px flex-1 bg-line sm:block"
@@ -237,9 +206,7 @@ export default function LandingPage() {
             ))}
           </div>
           <p className="mx-auto mt-10 max-w-xl text-sm leading-relaxed text-ink-soft">
-            From diagnostic to exam day, your scores live on your dashboard —
-            so progress is something you can see, not something you have to
-            guess.
+            {t.landing.journeyBody}
           </p>
         </div>
       </section>
@@ -250,11 +217,11 @@ export default function LandingPage() {
           <div>
             <AlmazzLogo className="h-8 w-auto" variant="on-blue" />
             <p className="mt-3 text-sm text-brand-200">
-              Bilim orqali porlash — shine through knowledge.
+              {t.landing.footerTagline}
             </p>
           </div>
           <p className="text-xs text-brand-300">
-            © 2026 Almazz English Academy. All rights reserved.
+            {t.landing.footerRights}
           </p>
         </div>
       </footer>

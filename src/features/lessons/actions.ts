@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole, requireUser } from "@/lib/permissions";
+import { getI18n } from "@/lib/i18n/server";
+import { fill } from "@/lib/i18n/config";
 import {
   lessonSchema,
   moduleSchema,
@@ -20,6 +22,7 @@ export async function createModuleAction(
   _prev: ContentFormState,
   formData: FormData,
 ): Promise<ContentFormState> {
+  const { t } = await getI18n();
   const { supabase } = await requireRole("admin", "teacher");
   const parsed = moduleSchema.safeParse({
     course_id: formData.get("course_id"),
@@ -28,7 +31,7 @@ export async function createModuleAction(
     available_from: formData.get("available_from"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form" };
+    return { error: parsed.error.issues[0]?.message ?? t.forms.checkForm };
   }
   const d = parsed.data;
 
@@ -44,10 +47,10 @@ export async function createModuleAction(
     available_from: d.available_from || null,
     order_index: count ?? 0,
   });
-  if (error) return { error: "Could not create the module." };
+  if (error) return { error: t.lessons.moduleFailed };
 
   revalidatePath(coursePath(d.course_id));
-  return { success: `Module “${d.title}” added.` };
+  return { success: fill(t.lessons.moduleAdded, { title: d.title }) };
 }
 
 export async function deleteModuleAction(formData: FormData) {
@@ -70,10 +73,11 @@ export async function createLessonAction(
   _prev: ContentFormState,
   formData: FormData,
 ): Promise<ContentFormState> {
+  const { t } = await getI18n();
   const { supabase } = await requireRole("admin", "teacher");
   const parsed = lessonSchema.safeParse({
     course_id: formData.get("course_id"),
-    module_id: formData.get("module_id"),
+    module_id: formData.get("module_id") ?? "",
     title: formData.get("title"),
     description: formData.get("description"),
     skill: formData.get("skill"),
@@ -83,7 +87,7 @@ export async function createLessonAction(
     available_from: formData.get("available_from"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form" };
+    return { error: parsed.error.issues[0]?.message ?? t.forms.checkForm };
   }
   const d = parsed.data;
 
@@ -114,20 +118,21 @@ export async function createLessonAction(
     order_index: nextIndex,
     is_published: false,
   });
-  if (error) return { error: "Could not create the lesson." };
+  if (error) return { error: t.lessons.lessonFailed };
 
   revalidatePath(coursePath(d.course_id));
-  return { success: `Lesson “${d.title}” added as a draft.` };
+  return { success: fill(t.lessons.lessonAdded, { title: d.title }) };
 }
 
 export async function updateLessonAction(
   _prev: ContentFormState,
   formData: FormData,
 ): Promise<ContentFormState> {
+  const { t } = await getI18n();
   const { supabase } = await requireRole("admin", "teacher");
   const parsed = updateLessonSchema.safeParse({
     lesson_id: formData.get("lesson_id"),
-    module_id: formData.get("module_id"),
+    module_id: formData.get("module_id") ?? "",
     title: formData.get("title"),
     description: formData.get("description"),
     skill: formData.get("skill"),
@@ -137,7 +142,7 @@ export async function updateLessonAction(
     available_from: formData.get("available_from"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form" };
+    return { error: parsed.error.issues[0]?.message ?? t.forms.checkForm };
   }
   const d = parsed.data;
 
@@ -158,11 +163,11 @@ export async function updateLessonAction(
     .eq("id", d.lesson_id)
     .select("course_id")
     .single<{ course_id: string }>();
-  if (error || !updated) return { error: "Could not save the lesson." };
+  if (error || !updated) return { error: t.lessons.lessonSaveFailed };
 
   revalidatePath(coursePath(updated.course_id));
   revalidatePath(`${coursePath(updated.course_id)}/lessons/${d.lesson_id}`);
-  return { success: "Lesson saved." };
+  return { success: t.lessons.lessonSaved };
 }
 
 export async function toggleLessonPublishedAction(formData: FormData) {

@@ -1,0 +1,29 @@
+#paper Reading Mini Mock — City Wildlife
+#type reading
+
+#section Passage 1 — Urban Foxes
+#passage
+Foxes have lived alongside people in British cities for almost a century. The animals first moved into the suburbs in the 1930s, drawn by hedges for cover, sheds to den beneath, and gardens stocked with food. Radio-tracking has shown that a vixen may visit thirty gardens in a single night.
+#endpassage
+
+#group tfng
+Do the statements agree with the passage?
+1) Urban foxes arrived before the Second World War.
+= TRUE
+2) Most residents feed foxes deliberately.
+= NG
+
+#group mcq
+3) What first attracted foxes into the suburbs?
+A) new railway embankments
+*B) suburban gardens and sheds
+C) a shortage of rural prey
+
+#section Part 2 — Campus call
+#audio https://drive.google.com/file/d/abc123/view
+
+#group blank
+4) Weekly rent: £ ______
+= 95
+5) Warden's name: Mrs ______
+= Carter / Mrs Carter

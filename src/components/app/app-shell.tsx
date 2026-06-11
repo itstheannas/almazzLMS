@@ -13,8 +13,11 @@ import {
 } from "lucide-react";
 import { AlmazzLogo, AlmazzIcon } from "@/components/brand/logo";
 import { ZigzagStrip } from "@/components/brand/triangles";
+import { useI18n } from "@/lib/i18n/client";
+import { LocaleSwitcher } from "@/components/app/locale-switcher";
 import { cn } from "@/lib/utils";
 import type { AppRole } from "@/types/database";
+import type { Dict } from "@/lib/i18n/dictionaries/en";
 
 type NavItem = {
   href: string;
@@ -23,27 +26,25 @@ type NavItem = {
   exact?: boolean;
 };
 
-const NAV: Record<AppRole, NavItem[]> = {
-  admin: [
-    { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
-    { href: "/courses", label: "Courses", icon: GraduationCap },
-    { href: "/admin/people", label: "People", icon: Users },
-  ],
-  teacher: [
-    { href: "/teacher", label: "Overview", icon: LayoutDashboard, exact: true },
-    { href: "/courses", label: "My courses", icon: GraduationCap },
-  ],
-  student: [
-    { href: "/student", label: "Overview", icon: LayoutDashboard, exact: true },
-    { href: "/courses", label: "My course", icon: GraduationCap },
-  ],
-};
-
-const ROLE_LABEL: Record<AppRole, string> = {
-  admin: "Administrator",
-  teacher: "Teacher",
-  student: "Student",
-};
+function navFor(role: AppRole, t: Dict): NavItem[] {
+  if (role === "admin") {
+    return [
+      { href: "/admin", label: t.nav.overview, icon: LayoutDashboard, exact: true },
+      { href: "/courses", label: t.nav.courses, icon: GraduationCap },
+      { href: "/admin/people", label: t.nav.people, icon: Users },
+    ];
+  }
+  if (role === "teacher") {
+    return [
+      { href: "/teacher", label: t.nav.overview, icon: LayoutDashboard, exact: true },
+      { href: "/courses", label: t.nav.myCourses, icon: GraduationCap },
+    ];
+  }
+  return [
+    { href: "/student", label: t.nav.overview, icon: LayoutDashboard, exact: true },
+    { href: "/courses", label: t.nav.myCourse, icon: GraduationCap },
+  ];
+}
 
 function initials(name: string) {
   return name
@@ -66,6 +67,7 @@ function SidebarBody({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const { locale, t } = useI18n();
 
   return (
     <div className="flex h-full flex-col">
@@ -76,7 +78,7 @@ function SidebarBody({
       </div>
 
       <nav className="mt-4 flex-1 space-y-1 px-3">
-        {NAV[role].map((item) => {
+        {navFor(role, t).map((item) => {
           const active = item.exact
             ? pathname === item.href
             : pathname.startsWith(item.href);
@@ -107,12 +109,11 @@ function SidebarBody({
           <div className="flex items-center gap-2">
             <AlmazzIcon className="h-4 w-4" color="#f49505" />
             <p className="text-xs font-semibold text-white">
-              Roadmap: homework &amp; CDI practice
+              {t.nav.roadmapTitle}
             </p>
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-brand-200">
-            Lessons, daily homework and the computer-delivered IELTS workspace
-            arrive in the next phases.
+            {t.nav.roadmapBody}
           </p>
         </div>
       </div>
@@ -126,12 +127,12 @@ function SidebarBody({
             <p className="truncate text-sm font-medium text-white">
               {fullName}
             </p>
-            <p className="text-[11px] text-brand-300">{ROLE_LABEL[role]}</p>
+            <p className="text-[11px] text-brand-300">{t.nav.roles[role]}</p>
           </div>
           <form action={signOutAction}>
             <button
               type="submit"
-              title="Sign out"
+              title={t.common.signOut}
               className="rounded-field p-2 text-brand-300 transition-colors hover:bg-white/10 hover:text-white"
             >
               <LogOut className="h-4 w-4" />
@@ -140,8 +141,29 @@ function SidebarBody({
         </div>
       </div>
 
+      <div className="px-5 pb-4">
+        <LocaleSwitcher current={locale} tone="dark" />
+      </div>
       <ZigzagStrip className="opacity-30" height={8} />
     </div>
+  );
+}
+
+function MobileHeader({ onOpen }: { onOpen: () => void }) {
+  const { t } = useI18n();
+  return (
+    <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-white px-4 py-3 lg:hidden">
+      <Link href="/dashboard" className="block w-28">
+        <AlmazzLogo className="w-full" />
+      </Link>
+      <button
+        onClick={onOpen}
+        className="rounded-field p-2 text-ink-soft hover:bg-surface"
+        aria-label={t.nav.openMenu}
+      >
+        <Menu className="h-5 w-5" />
+      </button>
+    </header>
   );
 }
 
@@ -169,31 +191,20 @@ export function AppShell({
         />
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-white px-4 py-3 lg:hidden">
-        <Link href="/dashboard" className="block w-28">
-          <AlmazzLogo className="w-full" />
-        </Link>
-        <button
-          onClick={() => setOpen(true)}
-          className="rounded-field p-2 text-ink-soft hover:bg-surface"
-          aria-label="Open menu"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-      </header>
+      <MobileHeader onOpen={() => setOpen(true)} />
 
       {open ? (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button
             className="absolute inset-0 bg-brand-950/50"
             onClick={() => setOpen(false)}
-            aria-label="Close menu"
+            aria-label=""
           />
           <div className="absolute inset-y-0 left-0 w-[280px] animate-fade-in bg-brand-900 shadow-card-lg">
             <button
               onClick={() => setOpen(false)}
               className="absolute right-3 top-4 z-10 rounded-field p-2 text-brand-200 hover:bg-white/10 hover:text-white"
-              aria-label="Close menu"
+              aria-label="x"
             >
               <X className="h-5 w-5" />
             </button>

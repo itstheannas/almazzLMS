@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { format } from "date-fns";
 import {
   GraduationCap,
   Users,
@@ -8,8 +7,11 @@ import {
   Video,
   Plus,
   ArrowRight,
+  ScrollText,
 } from "lucide-react";
 import { requireRole } from "@/lib/permissions";
+import { getI18n } from "@/lib/i18n/server";
+import { formatDayTime } from "@/lib/datetime";
 import { PageHeader } from "@/components/app/page-header";
 import { StatCard } from "@/components/app/stat-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -78,12 +80,13 @@ export default async function AdminDashboard() {
     sessionCourses.find((c) => c.id === id)?.title ?? "Course";
 
   const firstName = profile.full_name.split(/\s+/)[0];
+  const { t, locale } = await getI18n();
 
   return (
     <>
       <PageHeader
         title={`Salom, ${firstName}`}
-        description="Here's the academy at a glance."
+        description={t.dash.adminSubtitle}
         actions={
           <Link href="/courses/new" className={buttonVariants({})}>
             <Plus className="h-4 w-4" /> New course
@@ -93,19 +96,19 @@ export default async function AdminDashboard() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Active courses"
+          label={t.dash.activeCourses}
           value={activeCourses ?? 0}
           icon={GraduationCap}
         />
         <StatCard
-          label="Active students"
+          label={t.dash.activeStudents}
           value={students ?? 0}
           icon={Users}
           tone="accent"
         />
-        <StatCard label="Teachers" value={teachers ?? 0} icon={UserCheck} />
+        <StatCard label={t.dash.teachers} value={teachers ?? 0} icon={UserCheck} />
         <StatCard
-          label="Live sessions · 7 days"
+          label={t.dash.liveSessions7}
           value={sessions.length}
           icon={Video}
           tone="accent"
@@ -115,7 +118,7 @@ export default async function AdminDashboard() {
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card className="animate-fade-up">
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Recent courses</CardTitle>
+            <CardTitle>{t.dash.recentCourses}</CardTitle>
             <Link
               href="/courses"
               className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700"
@@ -126,8 +129,8 @@ export default async function AdminDashboard() {
           <CardContent>
             {recent.length === 0 ? (
               <EmptyState
-                title="No courses yet"
-                description="Create the first cohort to get the academy running."
+                title={t.dash.noCoursesYet}
+                description={t.dash.noCoursesYetBody}
                 action={
                   <Link href="/courses/new" className={buttonVariants({ size: "sm" })}>
                     <Plus className="h-4 w-4" /> Create course
@@ -173,7 +176,7 @@ export default async function AdminDashboard() {
         <div className="space-y-6">
           <Card className="animate-fade-up" style={{ animationDelay: "60ms" }}>
             <CardHeader>
-              <CardTitle>This week&rsquo;s live sessions</CardTitle>
+              <CardTitle>{t.dash.weekSessions}</CardTitle>
             </CardHeader>
             <CardContent>
               {sessions.length === 0 ? (
@@ -193,7 +196,7 @@ export default async function AdminDashboard() {
                         </p>
                         <p className="text-xs text-ink-faint">
                           {courseTitle(s.course_id)} ·{" "}
-                          {format(new Date(s.scheduled_start), "EEE d MMM, HH:mm")}
+                          {formatDayTime(s.scheduled_start, locale)}
                         </p>
                       </div>
                     </li>
@@ -205,20 +208,32 @@ export default async function AdminDashboard() {
 
           <Card className="animate-fade-up" style={{ animationDelay: "120ms" }}>
             <CardHeader>
-              <CardTitle>Quick actions</CardTitle>
+              <CardTitle>{t.dash.quickActions}</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
+              <Link
+                href="/courses/new"
+                className={buttonVariants({ variant: "accent" })}
+              >
+                <Plus className="h-4 w-4" /> {t.dash.newCourse}
+              </Link>
               <Link
                 href="/admin/people"
                 className={buttonVariants({ variant: "secondary" })}
               >
-                <Users className="h-4 w-4" /> Create accounts
+                <Users className="h-4 w-4" /> {t.dash.createAccounts}
               </Link>
               <Link
                 href="/courses"
                 className={buttonVariants({ variant: "secondary" })}
               >
-                <GraduationCap className="h-4 w-4" /> Manage courses
+                <GraduationCap className="h-4 w-4" /> {t.dash.manageCourses}
+              </Link>
+              <Link
+                href="/admin/audit"
+                className={buttonVariants({ variant: "secondary" })}
+              >
+                <ScrollText className="h-4 w-4" /> {t.dash.auditLog}
               </Link>
             </CardContent>
           </Card>

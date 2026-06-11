@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/lib/i18n/client";
 import { Alert } from "@/components/ui/alert";
 
 export function ProfileForm({
@@ -19,6 +20,7 @@ export function ProfileForm({
   phone: string | null;
   email: string;
 }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<
     ProfileFormState,
     FormData
@@ -30,7 +32,7 @@ export function ProfileForm({
       {state?.success ? <Alert tone="success">{state.success}</Alert> : null}
 
       <div>
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">{t.profile.emailLabel}</Label>
         <Input id="email" value={email} disabled />
         <p className="mt-1 text-xs text-ink-faint">
           Email changes are handled by your administrator.
@@ -38,7 +40,7 @@ export function ProfileForm({
       </div>
 
       <div>
-        <Label htmlFor="full_name">Full name</Label>
+        <Label htmlFor="full_name">{t.profile.fullName}</Label>
         <Input
           id="full_name"
           name="full_name"
@@ -49,7 +51,7 @@ export function ProfileForm({
       </div>
 
       <div>
-        <Label htmlFor="phone">Phone</Label>
+        <Label htmlFor="phone">{t.profile.phone}</Label>
         <Input
           id="phone"
           name="phone"
@@ -59,7 +61,7 @@ export function ProfileForm({
       </div>
 
       <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Save changes"}
+        {pending ? t.common.saving : t.profile.saveProfile}
       </Button>
     </form>
   );

@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
+import { useT } from "@/lib/i18n/client";
+import { fill } from "@/lib/i18n/config";
 
 export function GradeForm({
   submissionId,
@@ -23,6 +25,7 @@ export function GradeForm({
   initialScore: number | null;
   initialFeedback: string | null;
 }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<HomeworkFormState, FormData>(
     gradeSubmissionAction,
     null,
@@ -38,7 +41,10 @@ export function GradeForm({
       <input type="hidden" name="submission_id" value={submissionId} />
       <div className="flex items-end gap-3">
         <div className="space-y-1.5">
-          <Label>Score{maxScore != null ? ` (out of ${maxScore})` : ""}</Label>
+          <Label>
+            {t.homework.grade.score}
+            {maxScore != null ? fill(t.homework.grade.outOf, { max: maxScore }) : ""}
+          </Label>
           <Input
             name="score"
             type="number"
@@ -51,16 +57,16 @@ export function GradeForm({
           />
         </div>
         <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Save grade"}
+          {pending ? t.common.saving : t.homework.grade.saveGrade}
         </Button>
       </div>
       <div className="space-y-1.5">
-        <Label>Feedback for the student (optional)</Label>
+        <Label>{t.homework.grade.feedbackLabel}</Label>
         <Textarea
           name="feedback_summary"
           rows={3}
           defaultValue={initialFeedback ?? ""}
-          placeholder="What went well, and the one thing to fix next time."
+          placeholder={t.homework.grade.feedbackPlaceholder}
         />
       </div>
     </form>

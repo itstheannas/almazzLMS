@@ -19,14 +19,16 @@ import {
   RecordingForm,
   SessionForm,
 } from "@/features/sessions/components/session-forms";
-import { SESSION_PLATFORMS } from "@/lib/validation/session";
 import {
   formatDayTime,
   formatTime,
+  formatUntil,
   partitionSessions,
   sessionPhase,
-  untilLabel,
 } from "@/lib/datetime";
+import { getI18n } from "@/lib/i18n/server";
+import { fill, type Locale } from "@/lib/i18n/config";
+import type { Dict } from "@/lib/i18n/dictionaries/en";
 import { isHttpUrl } from "@/lib/embeds";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -42,19 +44,20 @@ const PLATFORM_ICONS: Record<string, LucideIcon> = {
   other: Link2,
 };
 
-const platformLabel = (value: string) =>
-  SESSION_PLATFORMS.find((p) => p.value === value)?.label ?? value;
-
 function SessionCard({
   session,
   teacherName,
   isStaff,
   index,
+  locale,
+  t,
 }: {
   session: LiveSession;
   teacherName: string | null;
   isStaff: boolean;
   index: number;
+  locale: Locale;
+  t: Dict;
 }) {
   const phase =
     session.status === "cancelled"
@@ -94,22 +97,29 @@ function SessionCard({
             {phase === "live" ? (
               <Badge variant="accent" className="gap-1.5">
                 <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-accent-600" />
-                Live now
+                {t.sessions.liveNow}
               </Badge>
             ) : null}
             {phase === "soon" ? (
-              <Badge variant="brand">Starts {untilLabel(session.scheduled_start)}</Badge>
+              <Badge variant="brand">
+                {fill(t.sessions.startsIn, {
+                  until: formatUntil(session.scheduled_start, locale, t.units),
+                })}
+              </Badge>
             ) : null}
             {session.status === "cancelled" ? (
-              <Badge variant="danger">Cancelled</Badge>
+              <Badge variant="danger">{t.sessions.cancelled}</Badge>
             ) : null}
             {session.status === "completed" || (phase === "past" && session.status === "scheduled") ? (
-              <Badge variant="neutral">Finished</Badge>
+              <Badge variant="neutral">{t.sessions.finished}</Badge>
             ) : null}
           </div>
           <p className="mt-1 text-xs text-ink-faint">
-            {formatDayTime(session.scheduled_start)} –{" "}
-            {formatTime(session.scheduled_end)} · {platformLabel(session.platform)}
+            {formatDayTime(session.scheduled_start, locale)} –{" "}
+            {formatTime(session.scheduled_end, locale)} ·{" "}
+            {t.labels.sessionPlatforms[
+              session.platform as keyof typeof t.labels.sessionPlatforms
+            ] ?? session.platform}
             {teacherName ? ` · ${teacherName}` : ""}
           </p>
           {session.description ? (
@@ -131,7 +141,7 @@ function SessionCard({
               })}
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              {phase === "live" ? "Join now" : "Join"}
+              {phase === "live" ? t.sessions.joinNow : t.sessions.join}
             </a>
           ) : null}
           {isHttpUrl(session.recording_url) ? (
@@ -142,7 +152,7 @@ function SessionCard({
               className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               <CirclePlay className="h-3.5 w-3.5" />
-              Recording
+              {t.sessions.recording}
             </a>
           ) : null}
           {isStaff && session.status === "scheduled" && !ended ? (
@@ -153,7 +163,7 @@ function SessionCard({
                 variant="ghost"
                 size="sm"
                 type="submit"
-                message={`Cancel “${session.title}”? Students will see it as cancelled.`}
+                message={fill(t.sessions.cancelConfirm, { title: session.title })}
                 className="text-ink-faint hover:bg-red-50 hover:text-red-600"
               >
                 <VideoOff className="h-4 w-4" />
@@ -168,7 +178,7 @@ function SessionCard({
                 variant="ghost"
                 size="sm"
                 type="submit"
-                message="Remove this cancelled class from the list entirely?"
+                message={t.sessions.deleteConfirm}
                 className="text-ink-faint hover:bg-red-50 hover:text-red-600"
               >
                 <Trash2 className="h-4 w-4" />
@@ -181,7 +191,7 @@ function SessionCard({
       {isStaff && ended && session.status !== "cancelled" && !session.recording_url ? (
         <details className="mt-3 rounded-field border border-dashed border-brand-200 bg-brand-50/40 open:border-solid open:bg-white">
           <summary className="cursor-pointer select-none px-3 py-2 text-xs font-medium text-brand-700 [&::-webkit-details-marker]:hidden">
-            + Attach the recording link
+            {t.sessions.attachRecording}
           </summary>
           <div className="border-t border-line p-3">
             <RecordingForm sessionId={session.id} />
@@ -220,7 +230,8 @@ export async function SessionsTab({
     teachers = (profs ?? []) as Profile[];
   }
   const nameOf = (id: string | null) =>
-    teachers.find((t) => t.id === id)?.full_name ?? null;
+    teachers.find((profile) => profile.id === id)?.full_name ?? null;
+  const { locale, t } = await getI18n();
 
   const { upcoming, past, cancelled } = partitionSessions(sessions);
 
@@ -230,7 +241,7 @@ export async function SessionsTab({
         <details className="rounded-card border border-dashed border-brand-200 bg-brand-50/40 open:border-solid open:bg-white">
           <summary className="flex cursor-pointer select-none items-center gap-2 px-4 py-3 text-sm font-medium text-brand-700 [&::-webkit-details-marker]:hidden">
             <CalendarPlus className="h-4 w-4" />
-            Schedule a live class
+            {t.sessions.scheduleClass}
           </summary>
           <div className="border-t border-line p-4">
             <SessionForm courseId={courseId} />
@@ -240,16 +251,12 @@ export async function SessionsTab({
 
       <section>
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-600">
-          Upcoming
+          {t.sessions.upcoming}
         </h3>
         {upcoming.length === 0 ? (
           <EmptyState
-            title="Nothing on the calendar yet"
-            description={
-              isStaff
-                ? "Schedule a class above — students see it instantly with a join button."
-                : "Your teacher will schedule live classes here. Check the announcements for news."
-            }
+            title={t.sessions.emptyTitle}
+            description={isStaff ? t.sessions.emptyStaff : t.sessions.emptyStudent}
           />
         ) : (
           <ul className="space-y-3">
@@ -260,6 +267,8 @@ export async function SessionsTab({
                 teacherName={nameOf(s.teacher_id)}
                 isStaff={isStaff}
                 index={i}
+                locale={locale}
+                t={t}
               />
             ))}
           </ul>
@@ -269,7 +278,7 @@ export async function SessionsTab({
       {past.length > 0 ? (
         <section>
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-ink-faint">
-            Past classes & recordings
+            {t.sessions.pastHeader}
           </h3>
           <ul className="space-y-3">
             {past.map((s, i) => (
@@ -279,6 +288,8 @@ export async function SessionsTab({
                 teacherName={nameOf(s.teacher_id)}
                 isStaff={isStaff}
                 index={i}
+                locale={locale}
+                t={t}
               />
             ))}
           </ul>
@@ -288,7 +299,7 @@ export async function SessionsTab({
       {isStaff && cancelled.length > 0 ? (
         <section>
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-ink-faint">
-            Cancelled
+            {t.sessions.cancelledHeader}
           </h3>
           <ul className="space-y-3">
             {cancelled.map((s, i) => (
@@ -298,6 +309,8 @@ export async function SessionsTab({
                 teacherName={nameOf(s.teacher_id)}
                 isStaff={isStaff}
                 index={i}
+                locale={locale}
+                t={t}
               />
             ))}
           </ul>

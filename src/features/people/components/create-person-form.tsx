@@ -12,12 +12,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Alert } from "@/components/ui/alert";
+import { useT } from "@/lib/i18n/client";
 
 function CredentialReveal({
   created,
 }: {
   created: NonNullable<CreatePersonState>["created"];
 }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   if (!created) return null;
 
@@ -27,10 +29,10 @@ function CredentialReveal({
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      toast.success("Credentials copied — send them to the new user");
+      toast.success(t.people.copySuccess);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("Copy failed — select the text manually");
+      toast.error(t.people.copyFailed);
     }
   };
 
@@ -45,11 +47,11 @@ function CredentialReveal({
       </p>
       <dl className="mt-3 space-y-1 text-sm">
         <div className="flex gap-2">
-          <dt className="w-20 shrink-0 text-accent-700">Login</dt>
+          <dt className="w-20 shrink-0 text-accent-700">{t.people.login}</dt>
           <dd className="font-medium text-ink">{created.email}</dd>
         </div>
         <div className="flex gap-2">
-          <dt className="w-20 shrink-0 text-accent-700">Password</dt>
+          <dt className="w-20 shrink-0 text-accent-700">{t.people.password}</dt>
           <dd className="font-mono font-medium text-ink">
             {created.tempPassword}
           </dd>
@@ -63,13 +65,14 @@ function CredentialReveal({
         onClick={copy}
       >
         {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-        {copied ? "Copied" : "Copy credentials"}
+        {copied ? t.people.copied : t.people.copyCredentials}
       </Button>
     </div>
   );
 }
 
 export function CreatePersonForm() {
+  const t = useT();
   const [state, formAction, pending] = useActionState<
     CreatePersonState,
     FormData
@@ -84,7 +87,7 @@ export function CreatePersonForm() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <Label htmlFor="full_name">Full name</Label>
+            <Label htmlFor="full_name">{t.people.fullName}</Label>
             <Input
               id="full_name"
               name="full_name"
@@ -94,10 +97,10 @@ export function CreatePersonForm() {
             />
           </div>
           <div>
-            <Label htmlFor="role">Role</Label>
+            <Label htmlFor="role">{t.people.roleLabel}</Label>
             <Select id="role" name="role" defaultValue="student">
-              <option value="student">Student</option>
-              <option value="teacher">Teacher</option>
+              <option value="student">{t.nav.roles.student}</option>
+              <option value="teacher">{t.nav.roles.teacher}</option>
             </Select>
           </div>
         </div>
@@ -120,7 +123,7 @@ export function CreatePersonForm() {
         </div>
 
         <Button type="submit" disabled={pending}>
-          {pending ? "Creating…" : "Create account"}
+          {pending ? t.common.creating : t.people.createAccount}
         </Button>
       </form>
     </div>

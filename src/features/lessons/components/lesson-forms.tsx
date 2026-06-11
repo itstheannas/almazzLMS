@@ -8,8 +8,8 @@ import {
   updateLessonAction,
   type ContentFormState,
 } from "@/features/lessons/actions";
-import { LESSON_SKILLS, LESSON_SOURCES } from "@/lib/validation/lesson";
 import { isoToTashkentInput } from "@/lib/datetime";
+import { useT } from "@/lib/i18n/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +19,7 @@ import { Alert } from "@/components/ui/alert";
 import type { Lesson, Module } from "@/types/database";
 
 export function ModuleForm({ courseId }: { courseId: string }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<ContentFormState, FormData>(
     createModuleAction,
     null,
@@ -39,30 +40,30 @@ export function ModuleForm({ courseId }: { courseId: string }) {
       <input type="hidden" name="course_id" value={courseId} />
       <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
         <div className="space-y-1.5">
-          <Label htmlFor="module-title">Module title</Label>
+          <Label htmlFor="module-title">{t.lessons.moduleTitle}</Label>
           <Input
             id="module-title"
             name="title"
-            placeholder="Week 2 — Listening deep dive"
+            placeholder={t.lessons.moduleTitlePlaceholder}
             required
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="module-from">Opens on (optional)</Label>
+          <Label htmlFor="module-from">{t.lessons.opensOn}</Label>
           <Input id="module-from" name="available_from" type="date" />
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="module-desc">Description (optional)</Label>
+        <Label htmlFor="module-desc">{t.lessons.moduleDescription}</Label>
         <Textarea
           id="module-desc"
           name="description"
           rows={2}
-          placeholder="What this week is about, in one or two lines."
+          placeholder={t.lessons.moduleDescriptionPlaceholder}
         />
       </div>
       <Button type="submit" disabled={pending}>
-        {pending ? "Adding…" : "Add module"}
+        {pending ? t.common.adding : t.lessons.addModule}
       </Button>
     </form>
   );
@@ -75,33 +76,36 @@ function LessonFields({
   modules: Module[];
   initial?: Lesson;
 }) {
+  const t = useT();
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5 sm:col-span-2">
-          <Label>Lesson title</Label>
+          <Label>{t.lessons.lessonTitle}</Label>
           <Input
             name="title"
             defaultValue={initial?.title}
-            placeholder="Listening Part 2: following a map"
+            placeholder={t.lessons.lessonTitlePlaceholder}
             required
           />
         </div>
         <div className="space-y-1.5">
-          <Label>Skill</Label>
+          <Label>{t.lessons.skill}</Label>
           <Select name="skill" defaultValue={initial?.skill ?? "mixed"}>
-            {LESSON_SKILLS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
+            {(
+              Object.keys(t.labels.skills) as Array<keyof typeof t.labels.skills>
+            ).map((value) => (
+              <option key={value} value={value}>
+                {t.labels.skills[value]}
               </option>
             ))}
           </Select>
         </div>
         {modules.length > 0 ? (
           <div className="space-y-1.5">
-            <Label>Module</Label>
+            <Label>{t.lessons.moduleField}</Label>
             <Select name="module_id" defaultValue={initial?.module_id ?? ""}>
-              <option value="">No module</option>
+              <option value="">{t.lessons.noModule}</option>
               {modules.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.title}
@@ -111,20 +115,24 @@ function LessonFields({
           </div>
         ) : null}
         <div className="space-y-1.5">
-          <Label>Video source</Label>
+          <Label>{t.lessons.videoSource}</Label>
           <Select
             name="content_type"
             defaultValue={initial?.content_type ?? "youtube"}
           >
-            {LESSON_SOURCES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
+            {(
+              Object.keys(t.labels.lessonSources) as Array<
+                keyof typeof t.labels.lessonSources
+              >
+            ).map((value) => (
+              <option key={value} value={value}>
+                {t.labels.lessonSources[value]}
               </option>
             ))}
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label>Duration, minutes (optional)</Label>
+          <Label>{t.lessons.durationField}</Label>
           <Input
             name="duration_minutes"
             type="number"
@@ -135,7 +143,7 @@ function LessonFields({
           />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label>Video link</Label>
+          <Label>{t.lessons.videoLink}</Label>
           <Input
             name="recording_url"
             type="url"
@@ -143,13 +151,10 @@ function LessonFields({
             defaultValue={initial?.recording_url ?? ""}
             placeholder="https://youtu.be/… or https://drive.google.com/…"
           />
-          <p className="text-xs text-ink-faint">
-            YouTube and Google Drive links play inside Almazz; Telegram and
-            other links open in a new tab.
-          </p>
+          <p className="text-xs text-ink-faint">{t.lessons.videoLinkHint}</p>
         </div>
         <div className="space-y-1.5">
-          <Label>Unlocks at (optional)</Label>
+          <Label>{t.lessons.unlocksAt}</Label>
           <Input
             name="available_from"
             type="datetime-local"
@@ -159,16 +164,16 @@ function LessonFields({
                 : ""
             }
           />
-          <p className="text-xs text-ink-faint">Tashkent time. Leave empty for immediately.</p>
+          <p className="text-xs text-ink-faint">{t.lessons.tashkentHint}</p>
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label>Description (optional)</Label>
+        <Label>{t.lessons.descriptionField}</Label>
         <Textarea
           name="description"
           rows={3}
           defaultValue={initial?.description ?? ""}
-          placeholder="What students will be able to do after this lesson."
+          placeholder={t.lessons.descriptionPlaceholder}
         />
       </div>
     </>
@@ -184,6 +189,7 @@ export function LessonCreateForm({
   modules: Module[];
   defaultModuleId?: string;
 }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<ContentFormState, FormData>(
     createLessonAction,
     null,
@@ -210,7 +216,7 @@ export function LessonCreateForm({
         initial={undefined}
       />
       <Button type="submit" disabled={pending}>
-        {pending ? "Adding…" : "Add lesson as draft"}
+        {pending ? t.common.adding : t.lessons.addAsDraft}
       </Button>
     </form>
   );
@@ -223,6 +229,7 @@ export function LessonEditForm({
   lesson: Lesson;
   modules: Module[];
 }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<ContentFormState, FormData>(
     updateLessonAction,
     null,
@@ -238,7 +245,7 @@ export function LessonEditForm({
       <input type="hidden" name="lesson_id" value={lesson.id} />
       <LessonFields modules={modules} initial={lesson} />
       <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Save lesson"}
+        {pending ? t.common.saving : t.lessons.saveLesson}
       </Button>
     </form>
   );

@@ -10,7 +10,7 @@ export const SESSION_PLATFORMS = [
 const values = <T extends readonly { value: string }[]>(list: T) =>
   list.map((o) => o.value) as [string, ...string[]];
 
-const DATETIME_LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+export const DATETIME_LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 const httpUrl = z
   .string()

@@ -9,8 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
+import { useT } from "@/lib/i18n/client";
 
 export function UpdatePasswordForm() {
+  const t = useT();
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
     updatePasswordAction,
     null,
@@ -22,7 +24,7 @@ export function UpdatePasswordForm() {
       {state?.success ? <Alert tone="success">{state.success}</Alert> : null}
 
       <div>
-        <Label htmlFor="password">New password</Label>
+        <Label htmlFor="password">{t.auth.newPassword}</Label>
         <Input
           id="password"
           name="password"
@@ -34,7 +36,7 @@ export function UpdatePasswordForm() {
       </div>
 
       <div>
-        <Label htmlFor="confirm">Confirm new password</Label>
+        <Label htmlFor="confirm">{t.auth.confirmPassword}</Label>
         <Input
           id="confirm"
           name="confirm"
@@ -46,7 +48,7 @@ export function UpdatePasswordForm() {
       </div>
 
       <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Save password"}
+        {pending ? t.common.saving : t.auth.savePassword}
       </Button>
     </form>
   );

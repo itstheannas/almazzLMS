@@ -1,9 +1,11 @@
 import { CalendarClock } from "lucide-react";
 import { dueInfo } from "@/lib/datetime";
+import { getI18n } from "@/lib/i18n/server";
 import { Badge } from "@/components/ui/badge";
 
-export function DueChip({ dueAt }: { dueAt: string | null }) {
-  const { label, urgency } = dueInfo(dueAt);
+export async function DueChip({ dueAt }: { dueAt: string | null }) {
+  const { locale, t } = await getI18n();
+  const { label, urgency } = dueInfo(dueAt, locale, t.homework.due, t.units);
   const variant =
     urgency === "overdue"
       ? "danger"

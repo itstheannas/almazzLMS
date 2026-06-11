@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/permissions";
+import { getI18n } from "@/lib/i18n/server";
+import { fill } from "@/lib/i18n/config";
 import { recordingSchema, sessionSchema } from "@/lib/validation/session";
 import { tashkentInputToIso } from "@/lib/datetime";
 
@@ -11,6 +13,7 @@ export async function createSessionAction(
   _prev: SessionFormState,
   formData: FormData,
 ): Promise<SessionFormState> {
+  const { t } = await getI18n();
   const { supabase, user } = await requireRole("admin", "teacher");
   const parsed = sessionSchema.safeParse({
     course_id: formData.get("course_id"),
@@ -22,7 +25,7 @@ export async function createSessionAction(
     scheduled_end: formData.get("scheduled_end"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form" };
+    return { error: parsed.error.issues[0]?.message ?? t.forms.checkForm };
   }
   const d = parsed.data;
 
@@ -37,10 +40,10 @@ export async function createSessionAction(
     teacher_id: user.id,
     status: "scheduled",
   });
-  if (error) return { error: "Could not schedule the class." };
+  if (error) return { error: t.sessions.scheduleFailed };
 
   revalidatePath(`/courses/${d.course_id}`);
-  return { success: `“${d.title}” is on the schedule.` };
+  return { success: fill(t.sessions.scheduled, { title: d.title }) };
 }
 
 export async function cancelSessionAction(formData: FormData) {
@@ -70,13 +73,14 @@ export async function saveRecordingAction(
   _prev: SessionFormState,
   formData: FormData,
 ): Promise<SessionFormState> {
+  const { t } = await getI18n();
   const { supabase } = await requireRole("admin", "teacher");
   const parsed = recordingSchema.safeParse({
     session_id: formData.get("session_id"),
     recording_url: formData.get("recording_url"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Paste a valid link" };
+    return { error: parsed.error.issues[0]?.message ?? t.sessions.pasteValid };
   }
 
   const { data, error } = await supabase
@@ -85,8 +89,8 @@ export async function saveRecordingAction(
     .eq("id", parsed.data.session_id)
     .select("course_id")
     .single<{ course_id: string }>();
-  if (error || !data) return { error: "Could not save the recording link." };
+  if (error || !data) return { error: t.sessions.recordingFailed };
 
   revalidatePath(`/courses/${data.course_id}`);
-  return { success: "Recording attached — students can watch it now." };
+  return { success: t.sessions.recordingAttached };
 }

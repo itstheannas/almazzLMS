@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/permissions";
+import { getI18n } from "@/lib/i18n/server";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { createPersonSchema } from "@/lib/validation/people";
 
@@ -27,6 +28,7 @@ export async function createPersonAction(
   _prev: CreatePersonState,
   formData: FormData,
 ): Promise<CreatePersonState> {
+  const { t } = await getI18n();
   await requireRole("admin");
 
   const parsed = createPersonSchema.safeParse({
@@ -36,7 +38,7 @@ export async function createPersonAction(
     role: formData.get("role"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form" };
+    return { error: parsed.error.issues[0]?.message ?? t.forms.checkForm };
   }
 
   const d = parsed.data;
@@ -56,9 +58,9 @@ export async function createPersonAction(
 
   if (error) {
     if (/already/i.test(error.message)) {
-      return { error: "An account with that email already exists." };
+      return { error: t.people.emailExists };
     }
-    return { error: "Could not create the account. Please try again." };
+    return { error: t.people.createFailed };
   }
 
   revalidatePath("/admin/people");

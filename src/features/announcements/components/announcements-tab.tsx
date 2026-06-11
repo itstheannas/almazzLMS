@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { deleteAnnouncementAction } from "@/features/announcements/actions";
 import { AnnouncementForm } from "@/features/announcements/components/announcement-form";
 import { formatDayTime } from "@/lib/datetime";
+import { getI18n } from "@/lib/i18n/server";
+import { fill } from "@/lib/i18n/config";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { Announcement, Profile } from "@/types/database";
@@ -36,6 +38,7 @@ export async function AnnouncementsTab({
   }
   const nameOf = (id: string | null) =>
     authors.find((a) => a.id === id)?.full_name ?? "Almazz";
+  const { locale, t } = await getI18n();
 
   return (
     <div className="space-y-6">
@@ -43,7 +46,7 @@ export async function AnnouncementsTab({
         <details className="rounded-card border border-dashed border-brand-200 bg-brand-50/40 open:border-solid open:bg-white">
           <summary className="flex cursor-pointer select-none items-center gap-2 px-4 py-3 text-sm font-medium text-brand-700 [&::-webkit-details-marker]:hidden">
             <Megaphone className="h-4 w-4" />
-            Post an announcement
+            {t.announcements.post}
           </summary>
           <div className="border-t border-line p-4">
             <AnnouncementForm courseId={courseId} />
@@ -53,12 +56,8 @@ export async function AnnouncementsTab({
 
       {announcements.length === 0 ? (
         <EmptyState
-          title="No announcements yet"
-          description={
-            isStaff
-              ? "Post the first one — students see announcements on this tab and on their dashboard."
-              : "When your teacher posts news for this course, it lands here."
-          }
+          title={t.announcements.emptyTitle}
+          description={isStaff ? t.announcements.emptyStaff : t.announcements.emptyStudent}
         />
       ) : (
         <ul className="space-y-4">
@@ -73,7 +72,7 @@ export async function AnnouncementsTab({
                 <div className="min-w-0 flex-1">
                   <h3 className="text-sm font-semibold text-ink">{a.title}</h3>
                   <p className="mt-1 text-xs text-ink-faint">
-                    {nameOf(a.created_by)} · {formatDayTime(a.published_at)}
+                    {nameOf(a.created_by)} · {formatDayTime(a.published_at, locale)}
                   </p>
                   <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-soft">
                     {a.body}
@@ -87,7 +86,7 @@ export async function AnnouncementsTab({
                       variant="ghost"
                       size="sm"
                       type="submit"
-                      message={`Delete “${a.title}”?`}
+                      message={fill(t.announcements.deleteConfirm, { title: a.title })}
                       className="text-ink-faint hover:bg-red-50 hover:text-red-600"
                     >
                       <Trash2 className="h-4 w-4" />

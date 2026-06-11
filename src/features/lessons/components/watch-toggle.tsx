@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useActionState } from "react";
 import { Check, CircleDashed } from "lucide-react";
 import { toggleWatchedAction, type WatchState } from "@/features/lessons/actions";
@@ -16,6 +17,7 @@ export function WatchToggle({
   watched: boolean;
   size?: "sm" | "md";
 }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<WatchState, FormData>(
     toggleWatchedAction,
     null,
@@ -31,7 +33,7 @@ export function WatchToggle({
         type="submit"
         disabled={pending}
         aria-pressed={isWatched}
-        title={isWatched ? "Watched — click to undo" : "Mark as watched"}
+        title={isWatched ? t.lessons.watch.undoTitle : t.lessons.watch.markTitle}
         className={cn(
           "group inline-flex items-center gap-2 rounded-full font-medium transition-all duration-150",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2",
@@ -55,7 +57,7 @@ export function WatchToggle({
             strokeWidth={2.2}
           />
         )}
-        {isWatched ? "Watched" : pending ? "Saving…" : "Mark as watched"}
+        {isWatched ? t.lessons.watch.watched : pending ? t.common.saving : t.lessons.watch.mark}
       </button>
     </form>
   );

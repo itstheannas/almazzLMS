@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { AlmazzLogo } from "@/components/brand/logo";
 import { ZigzagStrip, TriangleField } from "@/components/brand/triangles";
 import { SignInForm } from "@/features/auth/components/sign-in-form";
+import { LocaleSwitcher } from "@/components/app/locale-switcher";
+import { getI18n } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -11,6 +13,7 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string; reason?: string }>;
 }) {
   const { next, reason } = await searchParams;
+  const { locale, t } = await getI18n();
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
@@ -22,7 +25,7 @@ export default async function LoginPage({
           <p className="max-w-md text-3xl font-bold leading-snug text-white">
             Bilim orqali porlash.
             <span className="mt-2 block text-lg font-medium text-brand-200">
-              Shine through knowledge — a clear system for your IELTS result.
+              {t.auth.tagline}
             </span>
           </p>
         </div>
@@ -31,15 +34,17 @@ export default async function LoginPage({
 
       <div className="flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm animate-fade-up">
-          <AlmazzLogo className="mb-8 w-40 lg:hidden" />
-          <h1 className="text-2xl font-bold text-ink">Welcome back</h1>
+          <div className="mb-8 flex items-start justify-between gap-4">
+            <AlmazzLogo className="w-40 lg:hidden" />
+            <LocaleSwitcher current={locale} className="ml-auto" />
+          </div>
+          <h1 className="text-2xl font-bold text-ink">{t.auth.welcomeBack}</h1>
           <p className="mb-6 mt-1 text-sm text-ink-soft">
-            Sign in to continue your IELTS journey.
+            {t.auth.signInSubtitle}
           </p>
           {reason === "inactive" ? (
             <p className="mb-4 rounded-field border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              Your account is currently inactive. Contact Almazz to restore
-              access.
+              {t.auth.inactiveNotice}
             </p>
           ) : null}
           <SignInForm next={next} />

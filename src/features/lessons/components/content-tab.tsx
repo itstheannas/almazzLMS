@@ -24,16 +24,15 @@ import {
   ModuleForm,
 } from "@/features/lessons/components/lesson-forms";
 import { SkillChip } from "@/features/lessons/components/skill-chip";
-import { LESSON_SOURCES } from "@/lib/validation/lesson";
 import { formatDate, formatDayTime, isFutureIso } from "@/lib/datetime";
+import { getI18n } from "@/lib/i18n/server";
+import { fill, plural, type Locale } from "@/lib/i18n/config";
+import type { Dict } from "@/lib/i18n/dictionaries/en";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { Lesson, Module } from "@/types/database";
-
-const sourceLabel = (value: string) =>
-  LESSON_SOURCES.find((s) => s.value === value)?.label ?? value;
 
 function ProgressBar({ done, total }: { done: number; total: number }) {
   const pct = total === 0 ? 0 : Math.round((done / total) * 100);
@@ -56,10 +55,12 @@ function StaffLessonControls({
   lesson,
   first,
   last,
+  t,
 }: {
   lesson: Lesson;
   first: boolean;
   last: boolean;
+  t: Dict;
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1">
@@ -67,7 +68,7 @@ function StaffLessonControls({
         <input type="hidden" name="lesson_id" value={lesson.id} />
         <input type="hidden" name="course_id" value={lesson.course_id} />
         <input type="hidden" name="direction" value="up" />
-        <Button variant="ghost" size="sm" type="submit" disabled={first} aria-label="Move up">
+        <Button variant="ghost" size="sm" type="submit" disabled={first} aria-label="up">
           <ArrowUp className="h-4 w-4" />
         </Button>
       </form>
@@ -75,7 +76,7 @@ function StaffLessonControls({
         <input type="hidden" name="lesson_id" value={lesson.id} />
         <input type="hidden" name="course_id" value={lesson.course_id} />
         <input type="hidden" name="direction" value="down" />
-        <Button variant="ghost" size="sm" type="submit" disabled={last} aria-label="Move down">
+        <Button variant="ghost" size="sm" type="submit" disabled={last} aria-label="down">
           <ArrowDown className="h-4 w-4" />
         </Button>
       </form>
@@ -87,7 +88,7 @@ function StaffLessonControls({
           variant="ghost"
           size="sm"
           type="submit"
-          title={lesson.is_published ? "Unpublish" : "Publish"}
+          title={lesson.is_published ? t.lessons.unpublish : t.lessons.publish}
         >
           {lesson.is_published ? (
             <EyeOff className="h-4 w-4" />
@@ -103,8 +104,8 @@ function StaffLessonControls({
           variant="ghost"
           size="sm"
           type="submit"
-          message={`Delete “${lesson.title}”? Student progress on it will be lost.`}
-          aria-label="Delete lesson"
+          message={fill(t.lessons.deleteLessonConfirm, { title: lesson.title })}
+          aria-label="delete"
           className="text-ink-faint hover:bg-red-50 hover:text-red-600"
         >
           <Trash2 className="h-4 w-4" />
@@ -121,6 +122,8 @@ function LessonRow({
   first,
   last,
   index,
+  locale,
+  t,
 }: {
   lesson: Lesson;
   isStaff: boolean;
@@ -128,6 +131,8 @@ function LessonRow({
   first: boolean;
   last: boolean;
   index: number;
+  locale: Locale;
+  t: Dict;
 }) {
   const dripPending = isFutureIso(lesson.available_from);
 
@@ -145,17 +150,23 @@ function LessonRow({
           {lesson.title}
         </Link>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-faint">
-          <span>{sourceLabel(lesson.content_type)}</span>
+          <span>
+            {t.labels.lessonSources[
+              lesson.content_type as keyof typeof t.labels.lessonSources
+            ] ?? lesson.content_type}
+          </span>
           {lesson.duration_minutes ? (
             <span className="inline-flex items-center gap-1">
               <Clock3 className="h-3 w-3" />
-              {lesson.duration_minutes} min
+              {fill(t.lessons.minutes, { n: lesson.duration_minutes })}
             </span>
           ) : null}
           {isStaff && dripPending ? (
             <span className="inline-flex items-center gap-1 text-accent-700">
               <Lock className="h-3 w-3" />
-              Unlocks {formatDayTime(lesson.available_from!)}
+              {fill(t.lessons.unlocks, {
+                when: formatDayTime(lesson.available_from!, locale),
+              })}
             </span>
           ) : null}
         </p>
@@ -163,9 +174,9 @@ function LessonRow({
       {isStaff ? (
         <>
           <Badge variant={lesson.is_published ? "success" : "warning"}>
-            {lesson.is_published ? "Published" : "Draft"}
+            {lesson.is_published ? t.lessons.published : t.lessons.draft}
           </Badge>
-          <StaffLessonControls lesson={lesson} first={first} last={last} />
+          <StaffLessonControls lesson={lesson} first={first} last={last} t={t} />
         </>
       ) : watched ? (
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm">
@@ -238,6 +249,7 @@ export async function ContentTab({
     );
   }
 
+  const { locale, t } = await getI18n();
   const byModule = (moduleId: string | null) =>
     lessons.filter((l) => l.module_id === moduleId);
   const unassigned = byModule(null);
@@ -245,8 +257,8 @@ export async function ContentTab({
   if (!isStaff && lessons.length === 0) {
     return (
       <EmptyState
-        title="Lessons are on the way"
-        description="Your teacher hasn’t published any recorded lessons yet. They’ll appear here the moment they go live."
+        title={t.lessons.emptyStudentTitle}
+        description={t.lessons.emptyStudentBody}
       />
     );
   }
@@ -256,15 +268,17 @@ export async function ContentTab({
       {isStaff ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-ink-soft">
-            <span className="font-semibold text-ink">{lessons.length}</span>{" "}
-            lesson{lessons.length === 1 ? "" : "s"} ·{" "}
-            <span className="font-semibold text-emerald-700">
-              {lessons.filter((l) => l.is_published).length} published
-            </span>{" "}
-            ·{" "}
-            <span className="font-semibold text-amber-700">
-              {lessons.filter((l) => !l.is_published).length} draft
-            </span>
+            {fill(
+              plural(locale, lessons.length, {
+                one: t.lessons.statsLineOne,
+                other: t.lessons.statsLine,
+              }),
+              {
+                total: lessons.length,
+                published: lessons.filter((l) => l.is_published).length,
+                drafts: lessons.filter((l) => !l.is_published).length,
+              },
+            )}
           </p>
         </div>
       ) : null}
@@ -296,7 +310,8 @@ export async function ContentTab({
               </div>
               {module.available_from ? (
                 <Badge variant={moduleLocked ? "warning" : "outline"}>
-                  {moduleLocked ? "Opens" : "Opened"} {formatDate(module.available_from)}
+                  {moduleLocked ? t.lessons.opens : t.lessons.opened}{" "}
+                  {formatDate(module.available_from, locale)}
                 </Badge>
               ) : null}
               {!isStaff && !moduleLocked ? (
@@ -310,7 +325,7 @@ export async function ContentTab({
                     variant="ghost"
                     size="sm"
                     type="submit"
-                    message={`Delete the empty module “${module.title}”?`}
+                    message={fill(t.lessons.deleteModuleConfirm, { title: module.title })}
                     className="text-ink-faint hover:bg-red-50 hover:text-red-600"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -321,14 +336,15 @@ export async function ContentTab({
 
             {moduleLocked ? (
               <p className="px-4 py-6 text-sm text-ink-faint">
-                This module opens on {formatDate(module.available_from!)} — a
-                little patience, a lot of payoff.
+                {fill(t.lessons.moduleLockedBody, {
+                  date: formatDate(module.available_from!, locale),
+                })}
               </p>
             ) : visibleLessons.length === 0 ? (
               <p className="px-4 py-6 text-sm text-ink-faint">
                 {isStaff
-                  ? "No lessons in this module yet."
-                  : "Lessons for this module are coming soon."}
+                  ? t.lessons.noLessonsInModule
+                  : t.lessons.lessonsComingSoon}
               </p>
             ) : (
               <ul className="divide-y divide-line">
@@ -341,6 +357,8 @@ export async function ContentTab({
                     first={i === 0}
                     last={i === visibleLessons.length - 1}
                     index={i}
+                    locale={locale}
+                    t={t}
                   />
                 ))}
               </ul>
@@ -349,7 +367,7 @@ export async function ContentTab({
             {isStaff ? (
               <div className="border-t border-line bg-surface/40 p-3">
                 <AddDetails
-                  label="Add lesson to this module"
+                  label={t.lessons.addLessonHere}
                   icon={<Plus className="h-4 w-4" />}
                 >
                   <LessonCreateForm
@@ -368,14 +386,14 @@ export async function ContentTab({
         <section className="overflow-hidden rounded-card border border-line bg-white shadow-card">
           <header className="border-b border-line bg-surface/60 px-4 py-3">
             <h3 className="text-sm font-semibold text-ink">
-              {modules.length > 0 ? "Other lessons" : "Lessons"}
+              {modules.length > 0 ? t.lessons.otherLessons : t.lessons.lessonsHeader}
             </h3>
           </header>
           {unassigned.length === 0 ? (
             <p className="px-4 py-6 text-sm text-ink-faint">
               {isStaff
-                ? "Nothing here — lessons without a module will appear in this list."
-                : "All lessons live inside the modules above."}
+                ? t.lessons.unassignedHintStaff
+                : t.lessons.allInModules}
             </p>
           ) : (
             <ul className="divide-y divide-line">
@@ -388,6 +406,8 @@ export async function ContentTab({
                   first={i === 0}
                   last={i === unassigned.length - 1}
                   index={i}
+                  locale={locale}
+                  t={t}
                 />
               ))}
             </ul>
@@ -404,7 +424,7 @@ export async function ContentTab({
 
       {isStaff ? (
         <AddDetails
-          label="Add module"
+          label={t.lessons.addModule}
           icon={<FolderPlus className="h-4 w-4" />}
         >
           <ModuleForm courseId={courseId} />

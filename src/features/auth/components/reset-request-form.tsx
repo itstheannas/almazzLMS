@@ -9,8 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
+import { useT } from "@/lib/i18n/client";
 
 export function ResetRequestForm() {
+  const t = useT();
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
     requestPasswordResetAction,
     null,
@@ -22,19 +24,19 @@ export function ResetRequestForm() {
       {state?.success ? <Alert tone="success">{state.success}</Alert> : null}
 
       <div>
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">{t.auth.email}</Label>
         <Input
           id="email"
           name="email"
           type="email"
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder={t.auth.emailPlaceholder}
           required
         />
       </div>
 
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
-        {pending ? "Sending…" : "Send reset link"}
+        {pending ? t.common.sending : t.auth.sendResetLink}
       </Button>
     </form>
   );

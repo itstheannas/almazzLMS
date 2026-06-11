@@ -10,9 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { useT } from "@/lib/i18n/client";
 import { Alert } from "@/components/ui/alert";
 
 export function AnnouncementForm({ courseId }: { courseId: string }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<
     AnnouncementFormState,
     FormData
@@ -32,26 +34,26 @@ export function AnnouncementForm({ courseId }: { courseId: string }) {
       {state?.error ? <Alert tone="error">{state.error}</Alert> : null}
       <input type="hidden" name="course_id" value={courseId} />
       <div className="space-y-1.5">
-        <Label htmlFor="ann-title">Headline</Label>
+        <Label htmlFor="ann-title">{t.announcements.headline}</Label>
         <Input
           id="ann-title"
           name="title"
-          placeholder="Mock exam this Saturday"
+          placeholder={t.announcements.headlinePlaceholder}
           required
         />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="ann-body">Message</Label>
+        <Label htmlFor="ann-body">{t.announcements.message}</Label>
         <Textarea
           id="ann-body"
           name="body"
           rows={4}
-          placeholder="What students need to know, where, and when."
+          placeholder={t.announcements.messagePlaceholder}
           required
         />
       </div>
       <Button type="submit" disabled={pending}>
-        {pending ? "Posting…" : "Post announcement"}
+        {pending ? t.common.posting : t.announcements.postCta}
       </Button>
     </form>
   );

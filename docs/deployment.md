@@ -5,7 +5,7 @@ Total monthly cost: **$0**. ~20 minutes the first time.
 ## 1. Supabase (database + auth)
 
 1. Create a project at [supabase.com](https://supabase.com) → choose a region
-   close to Tashkent (Frankfurt `eu-central-1` or Mumbai `ap-south-1` work
+   close to Uzbekistan (Frankfurt `eu-central-1` or Mumbai `ap-south-1` work
    well) and a strong DB password.
 2. **SQL Editor** → run, in order:
    `0001_init.sql` → `0002_rls.sql` → `0003_functions.sql`

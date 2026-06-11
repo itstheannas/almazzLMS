@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
+import { useT } from "@/lib/i18n/client";
 
 function EmailForm({
   courseId,
@@ -51,7 +52,7 @@ function EmailForm({
           className="flex-1"
         />
         <Button type="submit" variant="secondary" disabled={pending}>
-          {pending ? "Adding…" : cta}
+          {pending ? "…" : cta}
         </Button>
       </div>
     </form>
@@ -59,23 +60,25 @@ function EmailForm({
 }
 
 export function AssignTeacherForm({ courseId }: { courseId: string }) {
+  const t = useT();
   return (
     <EmailForm
       courseId={courseId}
       action={assignTeacherAction}
-      placeholder="teacher@email.com"
-      cta="Assign"
+      placeholder={t.courses.teacherEmailPlaceholder}
+      cta={t.courses.assignCta}
     />
   );
 }
 
 export function EnrollStudentForm({ courseId }: { courseId: string }) {
+  const t = useT();
   return (
     <EmailForm
       courseId={courseId}
       action={enrollStudentAction}
-      placeholder="student@email.com"
-      cta="Enroll"
+      placeholder={t.courses.studentEmailPlaceholder}
+      cta={t.courses.enrollCta}
     />
   );
 }

@@ -1,19 +1,13 @@
+"use client";
+
 import Link from "next/link";
 import { Clock } from "lucide-react";
 import { TriangleField } from "@/components/brand/triangles";
 import { AlmazzIcon } from "@/components/brand/logo";
 import { Badge } from "@/components/ui/badge";
-import {
-  COURSE_LEVELS,
-  COURSE_LANGUAGES,
-  COURSE_TYPES,
-} from "@/lib/validation/course";
+import { useT } from "@/lib/i18n/client";
+import { fill } from "@/lib/i18n/config";
 import type { Course } from "@/types/database";
-
-const label = (
-  list: readonly { value: string; label: string }[],
-  value: string,
-) => list.find((o) => o.value === value)?.label ?? value;
 
 const STATUS_VARIANT = {
   draft: "warning",
@@ -22,6 +16,7 @@ const STATUS_VARIANT = {
 } as const;
 
 export function CourseCard({ course }: { course: Course }) {
+  const t = useT();
   return (
     <Link
       href={`/courses/${course.id}`}
@@ -35,26 +30,26 @@ export function CourseCard({ course }: { course: Course }) {
         />
         <Badge
           variant={STATUS_VARIANT[course.status]}
-          className="absolute right-4 top-4 capitalize"
+          className="absolute right-4 top-4"
         >
-          {course.status}
+          {t.courses.statuses[course.status]}
         </Badge>
       </div>
       <div className="p-5">
         <p className="text-xs font-medium uppercase tracking-wide text-accent-600">
-          {label(COURSE_TYPES, course.course_type)}
+          {t.courses.types[course.course_type]}
         </p>
         <h3 className="mt-1 font-semibold text-ink group-hover:text-brand-700">
           {course.title}
         </h3>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Badge variant="brand">{label(COURSE_LEVELS, course.level)}</Badge>
+          <Badge variant="brand">{t.courses.levels[course.level]}</Badge>
           <Badge variant="outline">
-            {label(COURSE_LANGUAGES, course.language)}
+            {t.courses.languages[course.language]}
           </Badge>
           <span className="inline-flex items-center gap-1 text-xs text-ink-faint">
             <Clock className="h-3 w-3" />
-            from {course.start_date}
+            {fill(t.courses.from, { date: course.start_date })}
           </span>
         </div>
       </div>

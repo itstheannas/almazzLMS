@@ -15,6 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
+import { fill } from "@/lib/i18n/config";
 import type { Question, QuestionSet } from "@/types/database";
 
 function optionLetter(option: string, index: number): string {
@@ -31,6 +33,7 @@ function QuestionInput({
   number: number;
   saved: string | undefined;
 }) {
+  const t = useT();
   const name = `q_${question.id}`;
 
   return (
@@ -92,7 +95,7 @@ function QuestionInput({
           <Input
             name={name}
             defaultValue={saved ?? ""}
-            placeholder="Your answer"
+            placeholder={t.homework.workspace.yourAnswerPlaceholder}
             className="max-w-sm"
           />
         )}
@@ -116,6 +119,7 @@ export function SubmissionWorkspace({
   questionsBySet: Record<string, Question[]>;
   savedAnswers: Record<string, string>;
 }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState<HomeworkFormState, FormData>(
     submitHomeworkAction,
     null,
@@ -140,19 +144,17 @@ export function SubmissionWorkspace({
         <div className="rounded-card border border-line bg-white p-5 shadow-card">
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="answer-text">Your work</Label>
+              <Label htmlFor="answer-text">{t.homework.workspace.yourWork}</Label>
               <Textarea
                 id="answer-text"
                 name="answer_text"
                 rows={8}
                 defaultValue={savedAnswers.text ?? ""}
-                placeholder="Write your answer here…"
+                placeholder={t.homework.workspace.yourWorkPlaceholder}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="answer-link">
-                Link to your work (optional — Drive, Telegram, recording)
-              </Label>
+              <Label htmlFor="answer-link">{t.homework.workspace.linkLabel}</Label>
               <Input
                 id="answer-link"
                 name="answer_link"
@@ -175,7 +177,8 @@ export function SubmissionWorkspace({
               >
                 <header className="border-b border-line bg-surface/60 px-4 py-3">
                   <h3 className="text-sm font-semibold text-ink">
-                    {set.title || `Section ${setIndex + 1}`}
+                    {set.title ||
+                      fill(t.homework.workspace.sectionN, { n: setIndex + 1 })}
                   </h3>
                 </header>
                 {set.passage_text ? (
@@ -193,7 +196,7 @@ export function SubmissionWorkspace({
                       rel="noopener noreferrer"
                       className="text-sm font-medium text-brand-700 underline decoration-brand-300 underline-offset-4 transition-colors hover:text-brand-800"
                     >
-                      ▶ Open the audio for this section
+                      {t.homework.workspace.openAudio}
                     </a>
                   </div>
                 ) : null}
@@ -222,7 +225,7 @@ export function SubmissionWorkspace({
           disabled={pending}
         >
           <CloudUpload className="h-4 w-4" />
-          {pending ? "Saving…" : "Save draft"}
+          {pending ? t.common.saving : t.homework.workspace.saveDraft}
         </Button>
         <ConfirmButton
           type="submit"
@@ -230,13 +233,13 @@ export function SubmissionWorkspace({
           value="submit"
           variant="accent"
           disabled={pending}
-          message="Submit your answers? You won't be able to change them afterwards."
+          message={t.homework.workspace.submitConfirm}
         >
           <SendHorizonal className="h-4 w-4" />
-          Submit
+          {t.homework.workspace.submit}
         </ConfirmButton>
         <p className="text-xs text-ink-faint">
-          Drafts stay private until you submit.
+          {t.homework.workspace.draftsPrivate}
         </p>
       </div>
     </form>

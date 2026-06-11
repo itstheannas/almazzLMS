@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "sonner";
+import { getI18n } from "@/lib/i18n/server";
+import { I18nProvider } from "@/lib/i18n/client";
 import "./globals.css";
 
 const poppins = localFont({
@@ -23,13 +25,16 @@ export const metadata: Metadata = {
     "Almazz English Academy — a clear system for your IELTS result. Lessons, homework, writing feedback and speaking practice in one place.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const { locale, t } = await getI18n();
   return (
-    <html lang="en" className={`${poppins.variable} h-full`}>
+    <html lang={locale} className={`${poppins.variable} h-full`}>
       <body className="min-h-full font-sans">
-        {children}
+        <I18nProvider locale={locale} dict={t}>
+          {children}
+        </I18nProvider>
         <Toaster position="top-center" richColors />
       </body>
     </html>

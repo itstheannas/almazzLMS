@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/permissions";
+import { getI18n } from "@/lib/i18n/server";
 import { announcementSchema } from "@/lib/validation/session";
 
 export type AnnouncementFormState = { error?: string; success?: string } | null;
@@ -10,6 +11,7 @@ export async function createAnnouncementAction(
   _prev: AnnouncementFormState,
   formData: FormData,
 ): Promise<AnnouncementFormState> {
+  const { t } = await getI18n();
   const { supabase, user } = await requireRole("admin", "teacher");
   const parsed = announcementSchema.safeParse({
     course_id: formData.get("course_id"),
@@ -17,7 +19,7 @@ export async function createAnnouncementAction(
     body: formData.get("body"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the form" };
+    return { error: parsed.error.issues[0]?.message ?? t.forms.checkForm };
   }
   const d = parsed.data;
 
@@ -28,10 +30,10 @@ export async function createAnnouncementAction(
     audience: "course",
     created_by: user.id,
   });
-  if (error) return { error: "Could not post the announcement." };
+  if (error) return { error: t.announcements.postFailed };
 
   revalidatePath(`/courses/${d.course_id}`);
-  return { success: "Announcement posted." };
+  return { success: t.announcements.posted };
 }
 
 export async function deleteAnnouncementAction(formData: FormData) {
