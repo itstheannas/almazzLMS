@@ -1,0 +1,18 @@
+import { cn } from "@/lib/utils";
+
+export function Textarea({
+  className,
+  ...props
+}: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      className={cn(
+        "w-full rounded-field border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-faint",
+        "transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100",
+        "disabled:cursor-not-allowed disabled:bg-surface",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
