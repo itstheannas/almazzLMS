@@ -1,0 +1,12 @@
+# Normalise to LF in the repository. The team develops on Windows and the
+# app builds on Linux; without this, CRLF leaks into files that must not
+# carry it.
+* text=auto eol=lf
+
+*.png   binary
+*.jpg   binary
+*.ico   binary
+*.woff2 binary
+
+# Generated. Collapse it in diffs and keep it out of language statistics.
+package-lock.json -diff linguist-generated=true

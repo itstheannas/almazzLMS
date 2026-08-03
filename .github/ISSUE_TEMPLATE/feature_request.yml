@@ -1,0 +1,37 @@
+name: Feature request
+description: Something the academy needs the platform to do
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The teaching problem
+      description: >
+        What is hard, slow or impossible today? Describe the classroom
+        situation, not a proposed screen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you have in mind
+      description: Optional. A rough shape is fine.
+
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who it serves
+      multiple: true
+      options:
+        - Students
+        - Teachers
+        - Admins
+    validations:
+      required: true
+
+  - type: textarea
+    id: today
+    attributes:
+      label: How it is handled today
+      description: The workaround in use right now, if there is one.
