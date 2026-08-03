@@ -220,9 +220,20 @@ export default async function LandingPage() {
               {t.landing.footerTagline}
             </p>
           </div>
-          <p className="text-xs text-brand-300">
-            {t.landing.footerRights}
-          </p>
+          <div className="flex flex-col items-center gap-3 sm:items-end">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-brand-200">
+              <Link href="/terms" className="transition-colors hover:text-white">
+                {t.legal.terms}
+              </Link>
+              <Link href="/privacy" className="transition-colors hover:text-white">
+                {t.legal.privacy}
+              </Link>
+            </div>
+            <div className="text-xs text-brand-300">
+              <p>{t.landing.footerRights}</p>
+              <p className="mt-1">{t.landing.footerParent}</p>
+            </div>
+          </div>
         </div>
       </footer>
     </div>

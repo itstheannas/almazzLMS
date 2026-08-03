@@ -123,6 +123,7 @@ export const en = {
     },
     footerTagline: "Bilim orqali porlash — shine through knowledge.",
     footerRights: "© 2026 Almazz English Academy. All rights reserved.",
+    footerParent: "A Noetivum company.",
   },
   forms: { checkForm: "Check the form" },
   errors: {
@@ -137,6 +138,15 @@ export const en = {
     tryAgain: "Try again",
     goDashboardShort: "Go to dashboard",
     reference: "Reference:",
+  },
+  legal: {
+    eyebrow: "Legal",
+    updated: "Last updated",
+    terms: "Terms of Service",
+    privacy: "Privacy Policy",
+    homeLabel: "Almazz home",
+    englishNote:
+      "These documents are maintained in English, and that is the version that governs. Ask the academy if you would like any part of them explained in Uzbek or Russian.",
   },
   dash: {
     welcome: "Welcome, {name}",

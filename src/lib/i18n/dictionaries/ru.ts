@@ -123,6 +123,7 @@ export const ru = {
     },
     footerTagline: "Bilim orqali porlash — сиять через знание.",
     footerRights: "© 2026 Almazz English Academy. Все права защищены.",
+    footerParent: "Компания группы Noetivum.",
   },
   forms: { checkForm: "Проверьте форму" },
   errors: {
@@ -137,6 +138,15 @@ export const ru = {
     tryAgain: "Попробовать снова",
     goDashboardShort: "На дашборд",
     reference: "Код:",
+  },
+  legal: {
+    eyebrow: "Правовая информация",
+    updated: "Обновлено",
+    terms: "Условия использования",
+    privacy: "Политика конфиденциальности",
+    homeLabel: "Главная Almazz",
+    englishNote:
+      "Эти документы ведутся на английском языке — именно эта версия имеет силу. Если нужно пояснить какую-либо часть на узбекском или русском, обратитесь в академию.",
   },
   dash: {
     welcome: "Привет, {name}",
