@@ -19,6 +19,13 @@ npm run dev
 Node is pinned in [`.nvmrc`](.nvmrc). CI reads the same file, so the version
 cannot drift between a laptop and the runner.
 
+**Next 16 is not the Next.js you remember.** Route handlers, the proxy and
+middleware conventions, caching defaults and several APIs changed. Before
+reaching for a pattern from an older project, check the guides shipped inside
+the installed package at `node_modules/next/dist/docs/`, and take deprecation
+warnings seriously — one of them is why the session guard is named
+`middleware.ts` (see [`docs/architecture.md`](docs/architecture.md)).
+
 ## Before you open a pull request
 
 ```bash
