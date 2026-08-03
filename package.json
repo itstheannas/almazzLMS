@@ -5,7 +5,6 @@
   "description": "Almazz LMS — the learning platform of Almazz English Academy: recorded lessons, live classes, homework, computer-delivered IELTS practice and examiner-style feedback. A Noetivum product.",
   "author": "Noetivum",
   "license": "UNLICENSED",
-  "homepage": "https://lms.almazz.uz",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/itstheannas/almazzLMS.git"

@@ -1,13 +1,17 @@
 version: 2
 updates:
+  # Routine version bumps are switched off: open-pull-requests-limit 0 stops
+  # Dependabot raising them. Dependabot *security* alerts are unaffected -
+  # those come from the repository's security settings, not this file - so a
+  # vulnerable dependency is still flagged. Raise the limit when the project
+  # wants a regular upgrade cadence again.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     groups:
-      # One PR per family, so a routine bump is one review rather than nine.
       react:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
       next:
@@ -24,3 +28,4 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 0

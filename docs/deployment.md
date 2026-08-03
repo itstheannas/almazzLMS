@@ -48,7 +48,7 @@ that no longer exists.
    |---|---|
    | `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key |
-   | `NEXT_PUBLIC_SITE_URL` | your canonical URL, e.g. `https://lms.almazz.uz` — pins password-reset links to the right origin |
+   | `NEXT_PUBLIC_SITE_URL` | the canonical URL of *your* deployment — the `*.workers.dev` address Cloudflare gives you, or a custom domain. Pins password-reset links to the right origin. |
 
    The service role key is a **runtime secret**, never a build variable and
    never prefixed `NEXT_PUBLIC_` — it bypasses Row Level Security entirely:
@@ -92,10 +92,11 @@ production.
 
 ## Custom domain (optional)
 
-Cloudflare dashboard → **Workers & Pages** → `almazzlms` → **Settings** →
-**Domains & Routes** → add `lms.almazz.uz`. If the zone is already on
-Cloudflare the DNS record is created for you. Then update the Supabase Site URL
-to match.
+The Worker is reachable on its `*.workers.dev` address as soon as it deploys.
+To put it on a domain of your own: Cloudflare dashboard → **Workers & Pages** →
+`almazzlms` → **Settings** → **Domains & Routes** → add the hostname. If the
+zone is already on Cloudflare the DNS record is created for you. Then update
+`NEXT_PUBLIC_SITE_URL` and the Supabase Site URL to match.
 
 ## Updating
 

@@ -31,7 +31,7 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
-          NEXT_PUBLIC_SITE_URL: https://lms.almazz.uz
+          NEXT_PUBLIC_SITE_URL: https://placeholder.example
 
       # Runs after the build so next-env.d.ts and .next/types exist.
       - run: npm run typecheck
