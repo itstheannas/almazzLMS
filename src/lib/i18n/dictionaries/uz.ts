@@ -123,6 +123,7 @@ export const uz = {
     },
     footerTagline: "Bilim orqali porlash — shine through knowledge.",
     footerRights: "© 2026 Almazz English Academy. Barcha huquqlar himoyalangan.",
+    footerParent: "Noetivum kompaniyasi.",
   },
   forms: { checkForm: "Formani tekshiring" },
   errors: {
@@ -137,6 +138,15 @@ export const uz = {
     tryAgain: "Qayta urinish",
     goDashboardShort: "Panelga o‘tish",
     reference: "Kod:",
+  },
+  legal: {
+    eyebrow: "Huquqiy",
+    updated: "Yangilangan",
+    terms: "Foydalanish shartlari",
+    privacy: "Maxfiylik siyosati",
+    homeLabel: "Almazz bosh sahifasi",
+    englishNote:
+      "Ushbu hujjatlar ingliz tilida yuritiladi va aynan shu matn kuchga ega. Biror qismini o‘zbek yoki rus tilida tushuntirishimizni istasangiz, akademiyaga murojaat qiling.",
   },
   dash: {
     welcome: "Salom, {name}",
