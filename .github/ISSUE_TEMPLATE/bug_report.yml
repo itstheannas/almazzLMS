@@ -1,0 +1,76 @@
+name: Bug report
+description: Something in the platform behaves incorrectly
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste real student data, passwords or keys into an issue.
+        Describe the record instead of pasting it.
+
+  - type: dropdown
+    id: role
+    attributes:
+      label: Signed in as
+      options:
+        - Student
+        - Teacher
+        - Admin
+        - Signed out
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Sign-in / password
+        - Courses, modules and lessons
+        - Live classes and announcements
+        - Homework and grading
+        - Paper importer
+        - Exam room (CDI test player)
+        - Writing studio
+        - Speaking studio
+        - Resources and progress
+        - Admin console
+        - Landing page / other
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you expected, and what you got instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as a teacher
+        2. Open a course, Homework tab
+        3. ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: language
+    attributes:
+      label: Interface language
+      options:
+        - Uzbek
+        - English
+        - Russian
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: Chrome 141 on Windows 11, or Safari on iPhone

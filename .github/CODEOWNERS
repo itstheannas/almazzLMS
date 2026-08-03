@@ -1,0 +1,8 @@
+# Every change is reviewed by Noetivum.
+*                           @itstheannas
+
+# The data contract. Migrations are append-only and RLS is the last line of
+# defence, so these carry an explicit owner of their own.
+/supabase/migrations/       @itstheannas
+/src/lib/security/          @itstheannas
+/src/lib/permissions.ts     @itstheannas
