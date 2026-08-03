@@ -40,8 +40,8 @@ zero scheduling overhead, and 1:1 Meets have no meaningful time limit.
 
 - **Today ($0, zero code):** announcements live in the LMS; the teacher
   cross-posts to the existing course Telegram group. Honest and effective.
-- **Phase 9 option — Telegram bot:** a free Bot API token + one Vercel
-  serverless route. On `announcement` insert (Supabase webhook → route), the
+- **Phase 9 option — Telegram bot:** a free Bot API token + one route handler
+  on the Worker. On `announcement` insert (Supabase webhook → route), the
   bot posts to the course group. ~50 lines; no paid services.
 - Email notifications stay off until custom SMTP exists (see deployment doc).
 

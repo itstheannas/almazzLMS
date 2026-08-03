@@ -10,7 +10,7 @@ Assets: student personal data, homework answer keys, unpublished feedback,
 account credentials. Adversaries considered: a malicious or curious student
 with valid credentials, a compromised browser session, an unauthenticated
 internet attacker, and a careless future code change. Out of scope: a
-compromised Supabase/Vercel platform, and an attacker holding the service
+compromised Supabase/Cloudflare platform, and an attacker holding the service
 role key (that key is the crown jewel — see *Secrets*).
 
 ## Layer 1 — Postgres is the authority
@@ -60,7 +60,7 @@ proves, as the `authenticated` role with a real JWT claim:
 
 ## Layer 2 — Transport & browser
 
-Set by `src/proxy.ts` on every HTML response (assets are exempt by matcher):
+Set by `src/middleware.ts` on every HTML response (assets are exempt by matcher):
 
 | Header | Value |
 |---|---|
@@ -104,9 +104,9 @@ styles, iframes and SVG stripped before extraction), and only that text is
 parsed. The resulting draft is re-validated with zod at commit time as if it
 were untrusted input — because it is.
 
-**Extension points** (change in `src/lib/security/headers.ts`): Phase 5 audio
-may need `media-src` origins. Note the Vercel *preview* toolbar is blocked by
-this CSP; production is unaffected.
+**Extension points** (change in `src/lib/security/headers.ts`): in-page
+Listening audio would need `media-src` origins, which is why it still opens as
+a link.
 
 ## Layer 3 — Application
 
@@ -246,7 +246,7 @@ contains only empty keys (documented in `docs/deployment.md`).
 
 Password hashing (bcrypt), token issuance/rotation, auth rate limiting and
 recovery-link signing are Supabase Auth's job. TLS termination and DDoS
-absorption are Vercel's. The app deliberately adds no parallel
+absorption are Cloudflare's. The app deliberately adds no parallel
 implementations of any of these.
 
 ## Auditability

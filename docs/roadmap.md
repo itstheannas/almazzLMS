@@ -1,9 +1,10 @@
 # Roadmap
 
 Phase status for Almazz LMS. **Important:** the database contract for *every*
-phase (schema, RLS, RPCs, seed shapes) already shipped in `0001–0003`. Later
-phases are UI + server actions on top of a stable foundation — no destructive
-migrations planned.
+phase — schema, RLS, RPCs, seed shapes — shipped up front in `0001–0003`. Later
+phases are interface and server actions on top of a stable foundation;
+`0004–0007` add only guard triggers that move a rule from the interface into
+the database. No destructive migration has been needed, and none is planned.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -86,21 +87,19 @@ migrations planned.
   copy students, submissions, live sessions, announcements, or the unused
   `writing_tasks` / `resources` rows; drip dates are cleared and every copied
   homework lands unpublished.
-- Writing tasks display with an honest “Writing studio is coming” panel —
-  teachers collect those directly until Phase 6.
 - The paper importer is a **deterministic parser**, not an AI: it reads
   standard IELTS conventions (“Questions 1–7”, “Choose the correct letter”,
   TRUE/FALSE/NOT GIVEN instructions, an answer-key block at the end). The
   preview step with warnings exists precisely because unusual layouts need a
   human eye; anything it can't read imports as a warning, never silently.
 - Importing reads text only — images, diagrams and audio inside an HTML mock
-  don't transfer. Add audio links per section at the preview step, and
-  matching/labelling questions arrive with the Phase 5 player.
+  don't transfer. Add audio links per section at the preview step; matching
+  and labelling questions are still deferred (see the `matching` note above).
 - Multi-answer questions (“Choose TWO letters”) import as single choice with
   a warning; split them or adjust after import.
 - Watch tracking is an explicit, satisfying “Mark as watched” action on the
   player — automatic playback tracking would need the YouTube IFrame API and
-  is a Phase 8+ candidate.
+  stays deferred.
 - YouTube and Google Drive lessons play inside Almazz; Telegram and other
   links open in a new tab (those platforms don't allow embedding).
 - Lesson-level unlock times (`available_from`) are enforced by RLS in the
@@ -109,7 +108,9 @@ migrations planned.
 - Live-class times are entered and shown in Uzbekistan time (UTC+5); the “Live now”
   state is computed at render time, so it appears on the next page load
   rather than ticking in real time.
-- Speaking slots exist and are race-safe in the DB; the booking UI is Phase 7.
 - Single shared timezone (Asia/Tashkent assumed in copy); per-user TZ is a
-  Phase 8+ nicety.
-- UI is English-only for now; UZ/RU i18n is a candidate for Phase 9.
+  later nicety.
+- **The legal documents at `/terms` and `/privacy` are English-only** — see
+  `src/lib/legal.ts`. The surrounding chrome is trilingual like everything
+  else, and the pages say so in the reader's language, but one authoritative
+  legal text beats three that can drift apart.
