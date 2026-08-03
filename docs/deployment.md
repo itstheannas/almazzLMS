@@ -1,46 +1,76 @@
-# Deployment — Vercel + Supabase, free tier
+# Deployment — Cloudflare Workers + Supabase, free tier
 
-Total monthly cost: **$0**. ~20 minutes the first time.
+Total monthly cost: **$0**. About 20 minutes the first time.
+
+The app is a Next.js 16 application built by [OpenNext](https://opennext.js.org/cloudflare)
+into a single Cloudflare Worker. `npm run deploy` builds it and ships it.
 
 ## 1. Supabase (database + auth)
 
 1. Create a project at [supabase.com](https://supabase.com) → choose a region
    close to Uzbekistan (Frankfurt `eu-central-1` or Mumbai `ap-south-1` work
    well) and a strong DB password.
-2. **SQL Editor** → run, in order:
-   `0001_init.sql` → `0002_rls.sql` → `0003_functions.sql`
-   (paste each file's contents, Run, confirm "Success").
+2. **SQL Editor** → run every file in `supabase/migrations/` in filename order,
+   `0001` through `0007` (paste each file's contents, Run, confirm "Success").
+   Order matters: `0002` references tables created by `0001`, and `0003`
+   references both. With the Supabase CLI, `supabase db push` does the same.
 3. **Authentication → Providers**: keep **Email** enabled. Disable signups:
    *Authentication → Settings → "Allow new users to sign up" → OFF.*
    (Accounts are provisioned by the admin via the service role, which is not
    affected by this switch.)
 4. **Authentication → URL Configuration**: set *Site URL* to your production
-   URL (add it again after step 2 of Vercel below), and add
+   URL (add it again after the Cloudflare step below), and add
    `https://YOUR-DOMAIN/auth/callback` to *Redirect URLs* — password-reset
    links land there. Add `http://localhost:3000/auth/callback` for local dev.
 5. Copy from **Project Settings → API**: Project URL, `anon` key,
    `service_role` key.
 
-## 2. Vercel (app)
+## 2. Cloudflare (app)
 
-1. Push the repo to GitHub, then **vercel.com → New Project → Import**.
-   Framework auto-detects Next.js; defaults are correct.
-2. **Environment Variables** (Production + Preview + Development):
+The Worker is configured in [`wrangler.jsonc`](../wrangler.jsonc): it is named
+`almazzlms`, serves static assets through the `ASSETS` binding, and holds a
+`WORKER_SELF_REFERENCE` service binding the incremental cache uses to call back
+into itself. If you rename the Worker, **both** the `name` and that service
+binding change together — otherwise every self-invocation resolves to a service
+that no longer exists.
+
+1. Authenticate once:
+
+   ```bash
+   npx wrangler login
+   ```
+
+2. Set the variables. The three `NEXT_PUBLIC_` values are compiled into the
+   client bundle at build time, so they must exist in the environment that runs
+   the build — `.env.local` on the machine that deploys, or the CI environment:
 
    | Name | Value |
    |---|---|
    | `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key |
-   | `SUPABASE_SERVICE_ROLE_KEY` | service_role key — **never** `NEXT_PUBLIC_` |
    | `NEXT_PUBLIC_SITE_URL` | your canonical URL, e.g. `https://lms.almazz.uz` — pins password-reset links to the right origin |
 
-3. Deploy. Then go back to Supabase URL Configuration and make sure the final
-   `*.vercel.app` (or custom) domain is the Site URL / in Redirect URLs.
+   The service role key is a **runtime secret**, never a build variable and
+   never prefixed `NEXT_PUBLIC_` — it bypasses Row Level Security entirely:
+
+   ```bash
+   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+   ```
+
+3. Preview against the real Worker runtime, then ship:
+
+   ```bash
+   npm run preview
+   npm run deploy
+   ```
+
+4. Go back to Supabase → URL Configuration and make sure the deployed domain is
+   the Site URL and appears in Redirect URLs.
 
 ## 3. Seed (one time, from your machine)
 
 ```bash
-cp .env.example .env.local   # paste the same three values
+cp .env.example .env.local   # paste the same four values
 npm install
 npm run seed
 ```
@@ -58,27 +88,33 @@ production.
 | Supabase DB | 500 MB | Text-only rows (links, answers, feedback) — years of headroom for one academy. |
 | Supabase project pause | after ~1 week with no traffic | Daily student logins prevent it; if paused, one dashboard click resumes. |
 | Built-in auth emails | a few per hour | Only used for password resets. Attach custom SMTP (e.g. Resend free tier) in Auth → SMTP if it pinches. |
-| Vercel bandwidth | 100 GB/mo | Video never touches Vercel — it lives on YouTube/Drive/Telegram. |
+| Workers requests | 100,000 / day | Video never touches the Worker — it lives on YouTube/Drive/Telegram. |
 
 ## Custom domain (optional)
 
-Vercel → Project → Domains → add `lms.almazz.uz`, create the CNAME it shows
-at your DNS provider, wait for the cert, update Supabase Site URL.
+Cloudflare dashboard → **Workers & Pages** → `almazzlms` → **Settings** →
+**Domains & Routes** → add `lms.almazz.uz`. If the zone is already on
+Cloudflare the DNS record is created for you. Then update the Supabase Site URL
+to match.
 
 ## Updating
 
-Push to `main` → Vercel auto-deploys. Database changes ship as **new**
-numbered migration files run in the SQL editor — never edit `0001–0003`
-retroactively.
+Database changes ship as **new** numbered migration files run in the SQL
+editor — never edit a migration that has already shipped, because production
+has run it and the file is the only record of what it did. Then `npm run deploy`.
 
 ## If something's off
 
-- **Preview toolbar missing on Vercel previews** → expected: the strict
-  Content-Security-Policy blocks Vercel's injected toolbar; production is
-  unaffected.
 - **Redirect loop / instantly signed out** → URL Configuration doesn't match
-  the deployed domain, or env vars missing in Vercel.
+  the deployed domain, or the `NEXT_PUBLIC_` variables were missing from the
+  build environment and are `undefined` in the bundle.
 - **"Invalid API key"** → anon key pasted into the service var or vice versa.
+- **Session refresh and the CSP nonce stop applying** → the guard has to be
+  `src/middleware.ts` exporting `middleware`. Under Next 16's `proxy` name it
+  builds cleanly but the Cloudflare adapter never bundles it, so it silently
+  stops running.
+- **Self-invocation errors after a rename** → `name` and the
+  `WORKER_SELF_REFERENCE` service in `wrangler.jsonc` have drifted apart.
 - **Reset email never arrives** → check Supabase Auth logs; hourly email cap.
 - **`new row violates row-level security`** → expected: it means RLS blocked
   an action that role isn't allowed to do; check who's signed in before

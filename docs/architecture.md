@@ -4,20 +4,20 @@ How Almazz LMS is put together, and why.
 
 ## Goals that shaped everything
 
-1. **$0 to run.** Supabase free tier + Vercel free tier. Video and live
+1. **$0 to run.** Supabase free tier + Cloudflare Workers free tier. Video and live
    classes ride on services the academy already uses (YouTube, Drive,
    Telegram, Meet, Zoom) as *links*, never as hosted files.
 2. **Security lives in the database.** The UI is a convenience; Row Level
    Security is the law. Even a buggy or malicious client cannot read another
    student's data, see answer keys, or double-book a speaking slot.
-3. **Small surface, long contract.** This release ships Phases 0–2 of UI, but
-   the *entire* database (all phases) is final: 22 tables, every policy, the
-   booking RPC. Later phases add screens, not migrations-that-rewrite-history.
+3. **Small surface, long contract.** The *entire* database was final before the
+   first screen was built: 22 tables, every policy, the booking RPC. Phases add
+   screens, not migrations-that-rewrite-history.
 
 ## The big picture
 
 ```
-Browser ──► Next.js 16 (Vercel)
+Browser ──► Next.js 16 (Cloudflare Worker, built by OpenNext)
               │  Server Components  ── read via anon key + user JWT (RLS applies)
               │  Server Actions     ── writes via anon key + user JWT (RLS applies)
               │  Admin provisioning ── service role key (server-only module)
@@ -30,11 +30,16 @@ Browser ──► Next.js 16 (Vercel)
 
 ### Request flow
 
-- `src/proxy.ts` (Next 16's successor to middleware) runs on every request:
-  generates a per-request CSP nonce, applies the full security-header suite
-  (see `docs/security.md`), refreshes the Supabase session cookie and
-  redirects signed-out visitors away from `(app)` routes. Public paths: `/`, `/login`, `/forgot-password`,
-  `/auth/*`.
+- `src/middleware.ts` runs on every request: generates a per-request CSP nonce,
+  applies the full security-header suite (see `docs/security.md`), refreshes the
+  Supabase session cookie and redirects signed-out visitors away from `(app)`
+  routes. Public paths: `/`, `/login`, `/forgot-password`, `/terms`,
+  `/privacy`, `/auth/*`.
+
+  Next 16 renames this concept to `proxy`, and the file was briefly called
+  `src/proxy.ts`. It is back to `middleware.ts` because that is what the
+  Cloudflare adapter bundles — under the other name it builds cleanly and
+  silently never runs.
 - `(app)/layout.tsx` calls `requireUser()` — loads the profile, bounces
   `status='inactive'` accounts to `/login?reason=inactive`.
 - Role-specific pages call `requireRole('admin' | ...)`; the same checks are
