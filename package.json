@@ -1,7 +1,21 @@
 {
   "name": "almazz-lms",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
+  "description": "Almazz LMS — the learning platform of Almazz English Academy: recorded lessons, live classes, homework, computer-delivered IELTS practice and examiner-style feedback. A Noetivum product.",
+  "author": "Noetivum",
+  "license": "UNLICENSED",
+  "homepage": "https://lms.almazz.uz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/itstheannas/almazzLMS.git"
+  },
+  "bugs": {
+    "url": "https://github.com/itstheannas/almazzLMS/issues"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
