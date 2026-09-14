@@ -87,7 +87,7 @@ the database. No destructive migration has been needed, and none is planned.
   copy students, submissions, live sessions, announcements, or the unused
   `writing_tasks` / `resources` rows; drip dates are cleared and every copied
   homework lands unpublished.
-- The paper importer is a **deterministic parser**, not an AI: it reads
+- The paper importer uses a **deterministic parser**. It reads
   standard IELTS conventions (“Questions 1–7”, “Choose the correct letter”,
   TRUE/FALSE/NOT GIVEN instructions, an answer-key block at the end). The
   preview step with warnings exists precisely because unusual layouts need a
